@@ -133,7 +133,7 @@ button svg { width: 18px; height: 18px; stroke: currentColor; stroke-width: 1.7;
 .point-key { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 11px; }
 .point-key > span { display: flex; align-items: center; gap: 4px; color: var(--muted); font-size: .78rem; white-space: nowrap; }
 
-.maplibregl-popup { z-index: 2; }
+.map-panel .maplibregl-popup { z-index: 2; will-change: auto; }
 .maplibregl-popup-content { min-width: 175px; padding: 0 !important; border-radius: 10px !important; box-shadow: var(--float-shadow) !important; color: var(--ink); }
 .maplibregl-popup-close-button { width: 37px; height: 37px; border-radius: 0 9px 0 7px !important; color: var(--ink); font-size: 23px; }
 .popup-body { max-height: min(300px, 44dvh); overflow: auto; padding: 14px 35px 13px 14px; }

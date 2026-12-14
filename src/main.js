@@ -298,13 +298,38 @@ function openPopup(coordinates, content, render) {
   popup?.remove()
   const next = new maplibregl.Popup({ maxWidth: phone.matches ? 'min(288px, calc(100vw - 28px))' : '310px', offset: 9, closeOnClick: false })
     .setLngLat(coordinates).setDOMContent(content).addTo(map)
+  const container = next.getElement()
+  let frame
+  let xOffset = 0
+  let yOffset = 0
+  function alignPopup() {
+    if (frame !== undefined) return
+    frame = requestAnimationFrame(() => {
+      frame = undefined
+      // Even with integer map coordinates, the percentage-based anchor can land between pixels.
+      const { left, top } = container.getBoundingClientRect()
+      const ratio = window.devicePixelRatio || 1
+      xOffset += Math.round(left * ratio) / ratio - left
+      yOffset += Math.round(top * ratio) / ratio - top
+      container.style.left = `${xOffset}px`
+      container.style.top = `${yOffset}px`
+    })
+  }
+  const contents = new ResizeObserver(alignPopup)
+  contents.observe(container)
+  map.on('moveend', alignPopup)
+  map.on('resize', alignPopup)
   popup = next
   translatePopup = () => {
-    next.getElement().querySelector('.maplibregl-popup-close-button')?.setAttribute('aria-label', t('Close popup'))
+    container.querySelector('.maplibregl-popup-close-button')?.setAttribute('aria-label', t('Close popup'))
     render()
   }
   translatePopup()
   next.on('close', () => {
+    contents.disconnect()
+    map.off('moveend', alignPopup)
+    map.off('resize', alignPopup)
+    if (frame !== undefined) cancelAnimationFrame(frame)
     if (popup === next) {
       popup = null
       translatePopup = null
