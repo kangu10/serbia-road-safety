@@ -1,0 +1,7 @@
+node_modules/
+.npm-cache/
+dist/
+__pycache__/
+.qa/
+.clip-work/
+debug.log

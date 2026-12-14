@@ -1,0 +1,84 @@
+import { loadGzip } from './data.js'
+
+const RECORD_SIZE = 4
+const NO_LOCATION = 65535
+const memberships = new Map()
+let records
+let municipalityIndex
+let selection
+
+function readIndex(url, length) {
+  return loadGzip(url).then(response => response.arrayBuffer()).then(buffer => {
+    if (buffer.byteLength !== length) throw new Error('Unexpected crash index size')
+    return new DataView(buffer)
+  })
+}
+
+async function selectCrashes({ url, municipalityUrl, expectedRows, from, to, severityMask, municipalityIds }) {
+  records ??= readIndex(url, expectedRows * RECORD_SIZE).catch(error => {
+    records = undefined
+    throw error
+  })
+  if (municipalityIds) {
+    municipalityIndex ??= readIndex(municipalityUrl, expectedRows * 2).catch(error => {
+      municipalityIndex = undefined
+      throw error
+    })
+  }
+  const [rows, municipalities] = await Promise.all([records, municipalityIds ? municipalityIndex : null])
+  const selected = new Set(municipalityIds)
+  const mapped = new Uint32Array(expectedRows)
+  const typeCounts = [0, 0, 0]
+  let matching = 0
+  let unmapped = 0
+  let mappedCount = 0
+
+  for (let index = 0; index < expectedRows; index += 1) {
+    const offset = index * RECORD_SIZE
+    const day = rows.getUint16(offset, true)
+    if (day < from || day > to) continue
+    if (municipalities && !selected.has(municipalities.getUint16(index * 2, true))) continue
+    const type = rows.getUint8(offset + 2)
+    typeCounts[type] += 1
+    if (!(severityMask & (1 << type))) continue
+    matching += 1
+    if (rows.getUint8(offset + 3)) mapped[mappedCount++] = index
+    else unmapped += 1
+  }
+  return { matching, unmapped, typeCounts, mapped: mapped.subarray(0, mappedCount) }
+}
+
+function readMembership(url, rowCount) {
+  if (!memberships.has(url)) {
+    memberships.set(url, readIndex(url, rowCount * 2).catch(error => {
+      memberships.delete(url)
+      throw error
+    }))
+  }
+  return memberships.get(url)
+}
+
+self.onmessage = async ({ data }) => {
+  const { version, grid, expectedRows } = data
+  try {
+    if (selection?.version !== version) selection = { version, result: selectCrashes(data) }
+    const { mapped, ...summary } = await selection.result
+    if (version !== selection.version) return
+    if (!grid) {
+      self.postMessage({ version, ...summary })
+      return
+    }
+
+    const index = await readMembership(grid.url, expectedRows)
+    if (version !== selection.version) return
+    const counts = new Uint32Array(grid.cellCount)
+    for (const row of mapped) {
+      const cell = index.getUint16(row * 2, true)
+      if (cell === NO_LOCATION || cell >= counts.length) throw new Error('Invalid H3 cell membership')
+      counts[cell] += 1
+    }
+    self.postMessage({ version, resolution: grid.resolution, counts }, [counts.buffer])
+  } catch (error) {
+    self.postMessage({ version, resolution: grid?.resolution, error: error.message })
+  }
+}

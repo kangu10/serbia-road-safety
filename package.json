@@ -1,0 +1,21 @@
+{
+  "name": "serbia-crash-atlas",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1 --port 5178 --strictPort",
+    "build": "vite build --base ./",
+    "preview": "vite preview --host 127.0.0.1 --port 5178 --strictPort"
+  },
+  "dependencies": {
+    "@fontsource/ibm-plex-sans": "^5.2.0",
+    "fflate": "^0.8.4",
+    "maplibre-gl": "^5.19.0",
+    "pmtiles": "^4.4.0"
+  },
+  "devDependencies": {
+    "@mapbox/vector-tile": "^2.0.5",
+    "pbf": "^4.0.2",
+    "vite": "^7.1.0"
+  }
+}
