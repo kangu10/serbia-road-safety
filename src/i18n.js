@@ -139,7 +139,7 @@ const latin = {
   'How to read the counts': 'Kako tumačiti brojeve',
   'The figures count recorded crashes. A fatal crash counts once even if more than one person died. Comparing risk between places or years requires additional data, such as traffic volumes, distance travelled or population.': 'Prikazani su brojevi evidentiranih nezgoda. Nezgoda sa smrtnim ishodom računa se jednom, čak i ako je u njoj poginulo više osoba. Za poređenje rizika između mesta ili godina potrebni su dodatni podaci, kao što su obim saobraćaja, pređeni put ili broj stanovnika.',
   'Download the data': 'Preuzimanje podataka',
-  'The ZIP contains the cleaned GeoPackage with crash locations, coordinate status, weather estimates and linked participant and collision details in Serbian and English. Records flagged for location review are included. Unzip the archive to open the GeoPackage in QGIS.': 'ZIP arhiva sadrži obrađeni GeoPackage sa lokacijama, statusom koordinata, procenjenim vremenskim uslovima i povezanim podacima o učesnicima i detaljima nezgoda na srpskom i engleskom. Uključeni su i zapisi čije lokacije treba proveriti. Raspakujte arhivu da biste otvorili GeoPackage u programu QGIS.',
+  'The ZIP contains the cleaned GeoPackage with crash locations, coordinate status, weather estimates and linked participant and collision details in Serbian and English. Records flagged for location review are included.': 'ZIP arhiva sadrži obrađeni GeoPackage sa lokacijama, statusom koordinata, procenjenim vremenskim uslovima i povezanim podacima o učesnicima i detaljima nezgoda na srpskom i engleskom. Uključeni su i zapisi čije lokacije treba proveriti.',
   'Download GeoPackage': 'Preuzmi GeoPackage',
 }
 
