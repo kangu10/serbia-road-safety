@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 import sqlite3
 from zipfile import ZIP_DEFLATED, ZipFile
+from weather_data import weather_expressions
 
 
 TYPE_CODES = {
@@ -23,20 +24,21 @@ def write_analytics(connection, output):
     names = connection.execute(f'SELECT DISTINCT {MUNICIPALITY_NAME} FROM crashes')
     municipalities = sorted(name for (name,) in names)
     municipality_ids = {name: index for index, name in enumerate(municipalities)}
+    _, _, _, weather_mask = weather_expressions(connection)
     groups = connection.execute(f'''
         SELECT CAST(julianday(substr(datetime, 1, 10)) - julianday(?) AS INTEGER),
-               {MUNICIPALITY_NAME}, type_en, count(*)
+               {MUNICIPALITY_NAME}, type_en, {weather_mask} AS weather, count(*)
         FROM crashes
-        GROUP BY 1, 2, 3
-        ORDER BY 1, 2
+        GROUP BY 1, 2, 3, 4
+        ORDER BY 1, 2, 4, 3
     ''', (first,))
     daily_counts = {}
-    for day, name, severity, count in groups:
-        counts = daily_counts.setdefault((day, municipality_ids[name]), [0, 0, 0])
+    for day, name, severity, weather, count in groups:
+        counts = daily_counts.setdefault((day, municipality_ids[name], weather), [0, 0, 0])
         counts[TYPE_CODES[severity]] = count
     payload = {
         'firstDate': first, 'lastDate': last, 'municipalities': municipalities,
-        'rows': [[day, municipality, *counts] for (day, municipality), counts in daily_counts.items()],
+        'rows': [[day, municipality, *counts, weather] for (day, municipality, weather), counts in daily_counts.items()],
     }
     raw = json.dumps(payload, ensure_ascii=False, separators=(',', ':')).encode('utf-8')
     (output / 'analytics.json.gz').write_bytes(gzip.compress(raw, mtime=0))

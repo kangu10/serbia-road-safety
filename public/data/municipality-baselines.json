@@ -1,0 +1,816 @@
+{
+  "referenceYear": 2024,
+  "source": "https://www.stat.gov.rs/en-us/publikacije/publication/?p=17630",
+  "municipalities": {
+    "ADA": {
+      "areaKm2": 227,
+      "population": 13049,
+      "roadKm": 226.117
+    },
+    "ALEKSANDROVAC": {
+      "areaKm2": 387,
+      "population": 21360,
+      "roadKm": 804.392
+    },
+    "ALEKSINAC": {
+      "areaKm2": 707,
+      "population": 42309,
+      "roadKm": 873.835
+    },
+    "ALIBUNAR": {
+      "areaKm2": 602,
+      "population": 16853,
+      "roadKm": 346.263
+    },
+    "APATIN": {
+      "areaKm2": 380,
+      "population": 22624,
+      "roadKm": 245.533
+    },
+    "ARANĐELOVAC": {
+      "areaKm2": 376,
+      "population": 40717,
+      "roadKm": 1043.23
+    },
+    "ARILJE": {
+      "areaKm2": 349,
+      "population": 16823,
+      "roadKm": 739.976
+    },
+    "BABUŠNICA": {
+      "areaKm2": 529,
+      "population": 8699,
+      "roadKm": 591.257
+    },
+    "BAJINA BAŠTA": {
+      "areaKm2": 673,
+      "population": 23132,
+      "roadKm": 1587.008
+    },
+    "BARAJEVO": {
+      "areaKm2": 213,
+      "population": 26554,
+      "roadKm": 547.146
+    },
+    "BATOČINA": {
+      "areaKm2": 136,
+      "population": 10029,
+      "roadKm": 329.625
+    },
+    "BAČ": {
+      "areaKm2": 367,
+      "population": 11162,
+      "roadKm": 250.324
+    },
+    "BAČKA PALANKA": {
+      "areaKm2": 590,
+      "population": 47479,
+      "roadKm": 494.575
+    },
+    "BAČKA TOPOLA": {
+      "areaKm2": 596,
+      "population": 25659,
+      "roadKm": 506.044
+    },
+    "BAČKI PETROVAC": {
+      "areaKm2": 158,
+      "population": 11428,
+      "roadKm": 152.939
+    },
+    "BELA CRKVA": {
+      "areaKm2": 353,
+      "population": 14182,
+      "roadKm": 248.738
+    },
+    "BELA PALANKA": {
+      "areaKm2": 517,
+      "population": 9703,
+      "roadKm": 485.842
+    },
+    "BEOČIN": {
+      "areaKm2": 184,
+      "population": 13770,
+      "roadKm": 261.209
+    },
+    "BEČEJ": {
+      "areaKm2": 486,
+      "population": 30324,
+      "roadKm": 430.786
+    },
+    "BLACE": {
+      "areaKm2": 306,
+      "population": 9404,
+      "roadKm": 440.018
+    },
+    "BOGATIĆ": {
+      "areaKm2": 384,
+      "population": 24128,
+      "roadKm": 446.791
+    },
+    "BOJNIK": {
+      "areaKm2": 264,
+      "population": 9138,
+      "roadKm": 354.29
+    },
+    "BOLJEVAC": {
+      "areaKm2": 828,
+      "population": 9870,
+      "roadKm": 918.454
+    },
+    "BOR": {
+      "areaKm2": 856,
+      "population": 39834,
+      "roadKm": 1615.553
+    },
+    "BOSILEGRAD": {
+      "areaKm2": 571,
+      "population": 5831,
+      "roadKm": 632.886
+    },
+    "BRUS": {
+      "areaKm2": 606,
+      "population": 13220,
+      "roadKm": 1149.112
+    },
+    "BUJANOVAC": {
+      "areaKm2": 461,
+      "population": 40815,
+      "roadKm": 792.299
+    },
+    "CRNA TRAVA": {
+      "areaKm2": 312,
+      "population": 976,
+      "roadKm": 257.245
+    },
+    "DESPOTOVAC": {
+      "areaKm2": 623,
+      "population": 17694,
+      "roadKm": 697.185
+    },
+    "DIMITROVGRAD": {
+      "areaKm2": 483,
+      "population": 7840,
+      "roadKm": 360.805
+    },
+    "DOLJEVAC": {
+      "areaKm2": 121,
+      "population": 15703,
+      "roadKm": 234.405
+    },
+    "GADŽIN HAN": {
+      "areaKm2": 325,
+      "population": 5614,
+      "roadKm": 335.577
+    },
+    "GOLUBAC": {
+      "areaKm2": 367,
+      "population": 6388,
+      "roadKm": 349.023
+    },
+    "GORNJI MILANOVAC": {
+      "areaKm2": 836,
+      "population": 38417,
+      "roadKm": 2000.266
+    },
+    "GROCKA": {
+      "areaKm2": 300,
+      "population": 83012,
+      "roadKm": 909.453
+    },
+    "INĐIJA": {
+      "areaKm2": 385,
+      "population": 43160,
+      "roadKm": 653.907
+    },
+    "IRIG": {
+      "areaKm2": 230,
+      "population": 9080,
+      "roadKm": 316.32
+    },
+    "IVANJICA": {
+      "areaKm2": 1090,
+      "population": 27233,
+      "roadKm": 2079.094
+    },
+    "JAGODINA": {
+      "areaKm2": 470,
+      "population": 63548,
+      "roadKm": 888.345
+    },
+    "KANJIŽA": {
+      "areaKm2": 399,
+      "population": 19809,
+      "roadKm": 433.073
+    },
+    "KIKINDA": {
+      "areaKm2": 782,
+      "population": 48407,
+      "roadKm": 722.87
+    },
+    "KLADOVO": {
+      "areaKm2": 629,
+      "population": 17015,
+      "roadKm": 686.616
+    },
+    "KNIĆ": {
+      "areaKm2": 413,
+      "population": 11532,
+      "roadKm": 851.205
+    },
+    "KNJAŽEVAC": {
+      "areaKm2": 1202,
+      "population": 24603,
+      "roadKm": 977.63
+    },
+    "KOCELJEVA": {
+      "areaKm2": 257,
+      "population": 10891,
+      "roadKm": 574.978
+    },
+    "KOSJERIĆ": {
+      "areaKm2": 358,
+      "population": 9949,
+      "roadKm": 855.748
+    },
+    "KOVAČICA": {
+      "areaKm2": 419,
+      "population": 20891,
+      "roadKm": 306.795
+    },
+    "KOVIN": {
+      "areaKm2": 730,
+      "population": 27679,
+      "roadKm": 534.779
+    },
+    "KRAGUJEVAC": {
+      "areaKm2": 835,
+      "population": 170208,
+      "roadKm": 2030.573
+    },
+    "KRALJEVO": {
+      "areaKm2": 1530,
+      "population": 108609,
+      "roadKm": 2703.494
+    },
+    "KRUPANJ": {
+      "areaKm2": 342,
+      "population": 13972,
+      "roadKm": 769.785
+    },
+    "KRUŠEVAC": {
+      "areaKm2": 854,
+      "population": 111937,
+      "roadKm": 1405.313
+    },
+    "KULA": {
+      "areaKm2": 481,
+      "population": 34885,
+      "roadKm": 385.193
+    },
+    "KURŠUMLIJA": {
+      "areaKm2": 952,
+      "population": 15382,
+      "roadKm": 1257.942
+    },
+    "KUČEVO": {
+      "areaKm2": 721,
+      "population": 11410,
+      "roadKm": 754.881
+    },
+    "LAJKOVAC": {
+      "areaKm2": 186,
+      "population": 13644,
+      "roadKm": 521.789
+    },
+    "LAPOVO": {
+      "areaKm2": 55,
+      "population": 6480,
+      "roadKm": 132.239
+    },
+    "LAZAREVAC": {
+      "areaKm2": 383,
+      "population": 54976,
+      "roadKm": 1037.394
+    },
+    "LEBANE": {
+      "areaKm2": 337,
+      "population": 17614,
+      "roadKm": 594.325
+    },
+    "LESKOVAC": {
+      "areaKm2": 1025,
+      "population": 122031,
+      "roadKm": 1777.057
+    },
+    "LJIG": {
+      "areaKm2": 279,
+      "population": 10541,
+      "roadKm": 679.191
+    },
+    "LJUBOVIJA": {
+      "areaKm2": 356,
+      "population": 11834,
+      "roadKm": 620.146
+    },
+    "LOZNICA": {
+      "areaKm2": 612,
+      "population": 71287,
+      "roadKm": 1449.711
+    },
+    "LUČANI": {
+      "areaKm2": 454,
+      "population": 16514,
+      "roadKm": 1150.617
+    },
+    "MAJDANPEK": {
+      "areaKm2": 932,
+      "population": 14047,
+      "roadKm": 700.292
+    },
+    "MALI IĐOŠ": {
+      "areaKm2": 181,
+      "population": 9839,
+      "roadKm": 182.203
+    },
+    "MALI ZVORNIK": {
+      "areaKm2": 184,
+      "population": 11038,
+      "roadKm": 336.648
+    },
+    "MALO CRNIĆE": {
+      "areaKm2": 269,
+      "population": 8710,
+      "roadKm": 338.007
+    },
+    "MEDVEĐA": {
+      "areaKm2": 524,
+      "population": 6052,
+      "roadKm": 813.823
+    },
+    "MEROŠINA": {
+      "areaKm2": 193,
+      "population": 11627,
+      "roadKm": 273.566
+    },
+    "MIONICA": {
+      "areaKm2": 329,
+      "population": 11925,
+      "roadKm": 703.02
+    },
+    "MLADENOVAC": {
+      "areaKm2": 339,
+      "population": 48494,
+      "roadKm": 776.605
+    },
+    "NEGOTIN": {
+      "areaKm2": 1090,
+      "population": 27373,
+      "roadKm": 1233.258
+    },
+    "NIŠ": {
+      "areaKm2": 450,
+      "population": 235553,
+      "roadKm": 1424.016
+    },
+    "NIŠKA BANJA": {
+      "areaKm2": 146,
+      "population": 12865,
+      "roadKm": 255.871
+    },
+    "NOVA CRNJA": {
+      "areaKm2": 273,
+      "population": 8033,
+      "roadKm": 187.807
+    },
+    "NOVA VAROŠ": {
+      "areaKm2": 581,
+      "population": 13035,
+      "roadKm": 952.91
+    },
+    "NOVI BEOGRAD": {
+      "areaKm2": 41,
+      "population": 207847,
+      "roadKm": 587.123
+    },
+    "NOVI BEČEJ": {
+      "areaKm2": 609,
+      "population": 19594,
+      "roadKm": 381.061
+    },
+    "NOVI KNEŽEVAC": {
+      "areaKm2": 305,
+      "population": 8452,
+      "roadKm": 172.451
+    },
+    "NOVI PAZAR": {
+      "areaKm2": 742,
+      "population": 108535,
+      "roadKm": 1612.543
+    },
+    "NOVI SAD": {
+      "areaKm2": 699,
+      "population": 372136,
+      "roadKm": 2058.793
+    },
+    "OBRENOVAC": {
+      "areaKm2": 410,
+      "population": 68801,
+      "roadKm": 1117.718
+    },
+    "ODŽACI": {
+      "areaKm2": 411,
+      "population": 24430,
+      "roadKm": 343.116
+    },
+    "OPOVO": {
+      "areaKm2": 203,
+      "population": 9375,
+      "roadKm": 112.607
+    },
+    "OSEČINA": {
+      "areaKm2": 319,
+      "population": 9688,
+      "roadKm": 681.635
+    },
+    "PALILULA": {
+      "areaKm2": 451,
+      "population": 184102,
+      "roadKm": 974.41
+    },
+    "PANČEVO": {
+      "areaKm2": 756,
+      "population": 114798,
+      "roadKm": 910.843
+    },
+    "PARAĆIN": {
+      "areaKm2": 542,
+      "population": 44571,
+      "roadKm": 688.029
+    },
+    "PETROVAC NA MLAVI": {
+      "areaKm2": 655,
+      "population": 25195,
+      "roadKm": 1201.064
+    },
+    "PEĆINCI": {
+      "areaKm2": 489,
+      "population": 18210,
+      "roadKm": 336.449
+    },
+    "PIROT": {
+      "areaKm2": 1232,
+      "population": 48709,
+      "roadKm": 843.845
+    },
+    "PLANDIŠTE": {
+      "areaKm2": 383,
+      "population": 8704,
+      "roadKm": 245.125
+    },
+    "POŽAREVAC": {
+      "areaKm2": 477,
+      "population": 67961,
+      "roadKm": 925.09
+    },
+    "POŽEGA": {
+      "areaKm2": 426,
+      "population": 25441,
+      "roadKm": 1033.591
+    },
+    "PREŠEVO": {
+      "areaKm2": 264,
+      "population": 33338,
+      "roadKm": 473.613
+    },
+    "PRIBOJ": {
+      "areaKm2": 553,
+      "population": 22872,
+      "roadKm": 793.387
+    },
+    "PRIJEPOLJE": {
+      "areaKm2": 827,
+      "population": 31720,
+      "roadKm": 1369.513
+    },
+    "PROKUPLJE": {
+      "areaKm2": 759,
+      "population": 37583,
+      "roadKm": 1129.687
+    },
+    "RAKOVICA": {
+      "areaKm2": 30,
+      "population": 103269,
+      "roadKm": 287.237
+    },
+    "RAČA": {
+      "areaKm2": 216,
+      "population": 9487,
+      "roadKm": 376.08
+    },
+    "RAŠKA": {
+      "areaKm2": 670,
+      "population": 20988,
+      "roadKm": 964.076
+    },
+    "RAŽANJ": {
+      "areaKm2": 289,
+      "population": 6822,
+      "roadKm": 286.217
+    },
+    "REKOVAC": {
+      "areaKm2": 366,
+      "population": 7805,
+      "roadKm": 417.331
+    },
+    "RUMA": {
+      "areaKm2": 582,
+      "population": 48397,
+      "roadKm": 569.393
+    },
+    "SAVSKI VENAC": {
+      "areaKm2": 14,
+      "population": 37108,
+      "roadKm": 229.674
+    },
+    "SENTA": {
+      "areaKm2": 294,
+      "population": 17568,
+      "roadKm": 321.501
+    },
+    "SEČANJ": {
+      "areaKm2": 523,
+      "population": 10360,
+      "roadKm": 313.066
+    },
+    "SJENICA": {
+      "areaKm2": 1059,
+      "population": 24037,
+      "roadKm": 1169.859
+    },
+    "SMEDEREVO": {
+      "areaKm2": 484,
+      "population": 96786,
+      "roadKm": 1111.266
+    },
+    "SMEDEREVSKA PALANKA": {
+      "areaKm2": 421,
+      "population": 41346,
+      "roadKm": 822.927
+    },
+    "SOKOBANJA": {
+      "areaKm2": 525,
+      "population": 12847,
+      "roadKm": 442.228
+    },
+    "SOMBOR": {
+      "areaKm2": 1216,
+      "population": 69289,
+      "roadKm": 899.877
+    },
+    "SOPOT": {
+      "areaKm2": 271,
+      "population": 19223,
+      "roadKm": 769.87
+    },
+    "SRBOBRAN": {
+      "areaKm2": 284,
+      "population": 14233,
+      "roadKm": 223.344
+    },
+    "SREMSKA MITROVICA": {
+      "areaKm2": 762,
+      "population": 71577,
+      "roadKm": 948.981
+    },
+    "SREMSKI KARLOVCI": {
+      "areaKm2": 51,
+      "population": 7708,
+      "roadKm": 135.688
+    },
+    "STARA PAZOVA": {
+      "areaKm2": 350,
+      "population": 62641,
+      "roadKm": 576.463
+    },
+    "STARI GRAD": {
+      "areaKm2": 5,
+      "population": 44098,
+      "roadKm": 75.974
+    },
+    "SUBOTICA": {
+      "areaKm2": 1007,
+      "population": 122431,
+      "roadKm": 1472.97
+    },
+    "SURDULICA": {
+      "areaKm2": 628,
+      "population": 16662,
+      "roadKm": 522.154
+    },
+    "SURČIN": {
+      "areaKm2": 288,
+      "population": 46237,
+      "roadKm": 692.242
+    },
+    "SVILAJNAC": {
+      "areaKm2": 326,
+      "population": 19837,
+      "roadKm": 524.811
+    },
+    "SVRLJIG": {
+      "areaKm2": 497,
+      "population": 10437,
+      "roadKm": 447.225
+    },
+    "TEMERIN": {
+      "areaKm2": 170,
+      "population": 25634,
+      "roadKm": 194.95
+    },
+    "TITEL": {
+      "areaKm2": 261,
+      "population": 13858,
+      "roadKm": 170.337
+    },
+    "TOPOLA": {
+      "areaKm2": 357,
+      "population": 18745,
+      "roadKm": 757.316
+    },
+    "TRGOVIŠTE": {
+      "areaKm2": 370,
+      "population": 4247,
+      "roadKm": 484.931
+    },
+    "TRSTENIK": {
+      "areaKm2": 448,
+      "population": 35141,
+      "roadKm": 753.05
+    },
+    "TUTIN": {
+      "areaKm2": 742,
+      "population": 33384,
+      "roadKm": 911.082
+    },
+    "UB": {
+      "areaKm2": 456,
+      "population": 25527,
+      "roadKm": 1059.663
+    },
+    "UŽICE": {
+      "areaKm2": 667,
+      "population": 68655,
+      "roadKm": 1759.405
+    },
+    "VALJEVO": {
+      "areaKm2": 905,
+      "population": 80889,
+      "roadKm": 2276.831
+    },
+    "VARVARIN": {
+      "areaKm2": 249,
+      "population": 13915,
+      "roadKm": 306.72
+    },
+    "VELIKA PLANA": {
+      "areaKm2": 345,
+      "population": 34899,
+      "roadKm": 646.766
+    },
+    "VELIKO GRADIŠTE": {
+      "areaKm2": 344,
+      "population": 15095,
+      "roadKm": 462.69
+    },
+    "VLADIMIRCI": {
+      "areaKm2": 338,
+      "population": 14089,
+      "roadKm": 618.142
+    },
+    "VLADIČIN HAN": {
+      "areaKm2": 366,
+      "population": 17210,
+      "roadKm": 671.141
+    },
+    "VLASOTINCE": {
+      "areaKm2": 308,
+      "population": 25214,
+      "roadKm": 529.308
+    },
+    "VOŽDOVAC": {
+      "areaKm2": 148,
+      "population": 175428,
+      "roadKm": 811.165
+    },
+    "VRANJE": {
+      "areaKm2": 860,
+      "population": 73156,
+      "roadKm": 1545.104
+    },
+    "VRAČAR": {
+      "areaKm2": 3,
+      "population": 55942,
+      "roadKm": 66.89
+    },
+    "VRBAS": {
+      "areaKm2": 376,
+      "population": 36078,
+      "roadKm": 363.25
+    },
+    "VRNJAČKA BANJA": {
+      "areaKm2": 239,
+      "population": 24874,
+      "roadKm": 624.573
+    },
+    "VRŠAC": {
+      "areaKm2": 800,
+      "population": 44789,
+      "roadKm": 589.881
+    },
+    "ZAJEČAR": {
+      "areaKm2": 1069,
+      "population": 46716,
+      "roadKm": 1215.122
+    },
+    "ZEMUN": {
+      "areaKm2": 150,
+      "population": 179454,
+      "roadKm": 826.253
+    },
+    "ZRENJANIN": {
+      "areaKm2": 1327,
+      "population": 104101,
+      "roadKm": 1199.474
+    },
+    "ZVEZDARA": {
+      "areaKm2": 31,
+      "population": 173958,
+      "roadKm": 384.691
+    },
+    "ĆIĆEVAC": {
+      "areaKm2": 124,
+      "population": 7768,
+      "roadKm": 180.108
+    },
+    "ĆUPRIJA": {
+      "areaKm2": 287,
+      "population": 24831,
+      "roadKm": 498.059
+    },
+    "ČAJETINA": {
+      "areaKm2": 647,
+      "population": 15013,
+      "roadKm": 1113.108
+    },
+    "ČAČAK": {
+      "areaKm2": 636,
+      "population": 104473,
+      "roadKm": 2114.281
+    },
+    "ČOKA": {
+      "areaKm2": 321,
+      "population": 8371,
+      "roadKm": 213.982
+    },
+    "ČUKARICA": {
+      "areaKm2": 157,
+      "population": 174217,
+      "roadKm": 747.147
+    },
+    "ŠABAC": {
+      "areaKm2": 797,
+      "population": 104141,
+      "roadKm": 1603.92
+    },
+    "ŠID": {
+      "areaKm2": 687,
+      "population": 27232,
+      "roadKm": 497.905
+    },
+    "ŽABALJ": {
+      "areaKm2": 400,
+      "population": 23593,
+      "roadKm": 251.064
+    },
+    "ŽABARI": {
+      "areaKm2": 264,
+      "population": 8933,
+      "roadKm": 331.742
+    },
+    "ŽAGUBICA": {
+      "areaKm2": 760,
+      "population": 9420,
+      "roadKm": 750.291
+    },
+    "ŽITIŠTE": {
+      "areaKm2": 525,
+      "population": 13145,
+      "roadKm": 361.058
+    },
+    "ŽITORAĐA": {
+      "areaKm2": 214,
+      "population": 13634,
+      "roadKm": 311.714
+    }
+  }
+}

@@ -10,9 +10,45 @@ const pages = Object.fromEntries(['map', 'analytics', 'about'].map(name => [name
 const links = document.querySelectorAll('.site-nav a')
 const mapFilters = document.getElementById('open-filters')
 const mapStartup = document.getElementById('map-startup')
+const copyButtons = {
+  map: document.getElementById('map-copy-link'),
+  analytics: document.getElementById('analytics-copy-link'),
+}
+const copyStatus = document.getElementById('copy-link-status')
+const copyDialog = document.getElementById('copy-link-dialog')
+const copyValue = document.getElementById('copy-link-value')
 let mapModule
 let analytics
 let currentPage
+let linkParams
+let copiedButton
+let copyTimer
+
+async function copyViewLink(event) {
+  const button = event.currentTarget
+  const params = linkParams?.()
+  if (!params) return
+  const url = new URL(location.href)
+  url.search = params.toString()
+  url.hash = currentPage
+  clearTimeout(copyTimer)
+  copiedButton?.removeAttribute('data-copied')
+  copyStatus.textContent = ''
+  try {
+    await navigator.clipboard.writeText(url.href)
+    copiedButton = button
+    button.setAttribute('data-copied', '')
+    copyStatus.textContent = t('Link copied')
+    copyTimer = setTimeout(() => button.removeAttribute('data-copied'), 2200)
+  } catch {
+    copyValue.value = url.href
+    copyDialog.showModal()
+    copyValue.focus()
+    copyValue.select()
+  }
+}
+
+for (const button of Object.values(copyButtons)) button.onclick = copyViewLink
 
 const picker = document.getElementById('language-picker')
 const trigger = document.getElementById('language-trigger')
@@ -58,7 +94,7 @@ for (const option of options) {
 }
 
 function updateTitle() {
-  const name = t('Serbia Crash Atlas')
+  const name = t('Road safety in Serbia')
   document.title = currentPage && currentPage !== 'map'
     ? `${t(currentPage === 'analytics' ? 'Analytics' : 'About')} · ${name}`
     : name
@@ -80,6 +116,9 @@ async function showPage() {
   const requested = location.hash.slice(1)
   const page = Object.prototype.hasOwnProperty.call(pages, requested) ? requested : 'map'
   currentPage = page
+  linkParams = null
+  for (const button of Object.values(copyButtons)) button.disabled = true
+  if (copyDialog.open) copyDialog.close()
   for (const [name, panel] of Object.entries(pages)) panel.hidden = name !== page
   mapFilters.hidden = page !== 'map'
   for (const link of links) {
@@ -107,11 +146,22 @@ async function showPage() {
     }
     const module = await mapModule
     module?.resizeMap()
+    if (currentPage === page && module?.mapLinkParams()) {
+      linkParams = module.mapLinkParams
+      copyButtons.map.disabled = false
+    }
   } else {
     mapModule?.then(module => {
       if (pages.map.hidden) module?.closeMapFilters()
     })
-    if (page === 'analytics') analytics ??= import('./analytics.js').then(module => module.startAnalytics())
+    if (page === 'analytics') {
+      analytics ??= import('./analytics.js').then(module => module.startAnalytics())
+      const params = await analytics
+      if (currentPage === page && params) {
+        linkParams = params
+        copyButtons.analytics.disabled = false
+      }
+    }
   }
 }
 

@@ -1,6 +1,6 @@
-# Serbia Crash Atlas
+# Road safety in Serbia
 
-A local MapLibre prototype built from the cleaned 2015–2025 crash GeoPackage. As you zoom in, the grid cross-fades from H3 resolution 4 through 8, then fades into individual crash points between map zoom 10.9 and 11.7. **All points** displays the points at any zoom while retaining the date and type filters.
+A local MapLibre prototype built from the cleaned 2015–2025 crash GeoPackage. The map view selector offers **Hexagons**, **Points**, and **Heatmap**. The hexagon grid cross-fades from H3 resolution 4 through 10 as you zoom. The heatmap shows relative crash density and scales its intensity to the number of mapped crashes in the selection. All three views use the shared filters.
 
 ## Open the prototype
 
@@ -11,13 +11,17 @@ npm.cmd install --cache .npm-cache
 npm.cmd run dev
 ```
 
-Open [the local atlas](http://127.0.0.1:5178/) while Vite is running. Both `npm.cmd run dev` and `npm.cmd run preview` listen on that address. If the browser reports that the connection was refused, start one of those commands again from this folder.
+Open [the local app](http://127.0.0.1:5178/) while Vite is running. Both `npm.cmd run dev` and `npm.cmd run preview` listen on that address. If the browser reports that the connection was refused, start one of those commands again from this folder.
 
 The crash data assets are included. The three OpenMapTiles basemaps use the OpenFreeMap tile service and require internet access. The project uses IBM Plex Sans for the interface and map labels.
 
 The language menu defaults to Serbian Latin and also offers Serbian Cyrillic and English. Crash popups use the original Serbian participant and crash descriptions and the GeoPackage's English translations.
 
 **Analytics** loads daily municipality and severity counts on demand. The dashboard includes municipality rankings, a time series with daily through annual grouping, and totals by day of week. **About** offers the cleaned GeoPackage as a ZIP download.
+
+The municipality chart can rank the selected crashes by count, per 100,000 residents, or per 100 km². The denominators in `public/data/municipality-baselines.json` use Table 1.1 of the Statistical Office's 2025 publication, which includes mid-2024 population estimates. Niš uses the city figures minus Niška Banja, which appears separately in the crash records. Požarevac, Užice, and Vranje use city-wide figures. [Municipalities and Regions of the Republic of Serbia, 2025](https://www.stat.gov.rs/en-us/publikacije/publication/?p=17630)
+
+The **Per km of road** metric divides the filtered crash count by the road kilometres inside each municipality. Road lengths use the cleaned December 2026 network and the 9 December 2026 Geofabrik municipality boundaries, measured in UTM zone 34N. The calculation excludes the remaining bridleways and counts separately mapped carriageways as separate lines. The app loads only the resulting totals. [Geofabrik Serbia extract](https://download.geofabrik.de/europe/serbia.html) · [OpenStreetMap attribution](https://www.openstreetmap.org/copyright)
 
 Hold the right mouse button and drag sideways to rotate or up and down to tilt. On a touchscreen, drag two fingers up or down together to tilt. As you tilt, H3 cells rise into columns whose heights are proportional to the filtered crash counts within each resolution. During a zoom transition between H3 resolutions, the flat grids cross-fade between the outgoing and incoming columns. **Fit Serbia** returns to the flat, north-up overview.
 
@@ -28,16 +32,18 @@ Use `npm.cmd run build` to create `dist/`. Serve that folder over HTTP with byte
 The script needs Python packages `geopandas`, `h3` and `pyogrio` with GDAL 3.8+ and its PMTiles writer. Pass the cleaned GeoPackage containing the `crashes` and `crash_details` layers.
 
 ```powershell
-python scripts/build-data.py 'C:\work\Serbia car accidents map\serbia_accidents_2015_2025_serbia_kosovo.gpkg'
+python scripts/build-data.py 'C:\work\Serbia car accidents map\serbia_accidents_2015_2025_with_era5_land.gpkg'
 ```
 
 The working GeoPackage keeps crashes covered by the combined Serbia and Kosovo administrative boundaries, including points on the boundary. The cutline uses OpenStreetMap data © OpenStreetMap contributors under the Open Database License. [Serbia boundary](https://www.openstreetmap.org/relation/1741311) · [Kosovo boundary](https://www.openstreetmap.org/relation/2088990)
 
-Map and Analytics share date, severity, and municipality filters. The filter worker loads the municipality index on demand and loads H3 memberships as each resolution approaches. Every hex count uses the actual point locations at that resolution. The hexagon colors and legend use the highest matching cell count at the current resolution. The point layer reads visible ranges from `public/data/crashes.pmtiles`. Point details are fetched on demand. Selecting a municipality frames its main concentration of crash locations.
+Map and Analytics share date, severity, municipality, and weather filters. Rain and snowfall are rounded separately to 0.01 mm. Mixed conditions match both rain and snow, and missing estimates are included only in the all-weather totals. The filter worker loads the municipality index on demand and loads H3 memberships as each resolution approaches. The two finest resolutions load geometry for the visible area. Every hex count uses the actual point locations at that resolution. The hexagon colors and legend use the highest matching cell count at the current resolution. The point and heatmap views share visible tiles from `public/data/crashes.pmtiles`. Point details are fetched on demand. Selecting a municipality frames its main concentration of crash locations.
 
 When regenerating grids from the same GeoPackage, add `--overview-only` to reuse the existing point archive and popup files.
 
 A full rebuild also generates the analytics data and ZIP download. To refresh just those two assets from the same GeoPackage, run `python scripts/build_site_data.py <path-to-geopackage>`. Serve the download from object storage if your site host's per-file limit is below the ZIP size.
+
+To refresh the road kilometres, run `python scripts/build_road_lengths.py <cleaned-road-geopackage> <geofabrik-serbia-geopackage>`.
 
 ## Backlog
 

@@ -2,22 +2,39 @@ import maplibregl from 'maplibre-gl'
 import { Protocol } from 'pmtiles'
 import 'maplibre-gl/dist/maplibre-gl.css'
 import { asset, dayNumber, loadGzip, loadJSON } from './data.js'
-import { createCrashGrid, POINT_FADE, zoomBlend } from './grid.js'
+import { createCrashGrid } from './grid.js'
 import { createBasicMap } from './basic-map.js'
-import { BELGRADE, bindCrashFilters } from './crash-filters.js'
+import { BELGRADE, bindCrashFilters, filterLinkParams, viewOption, viewQuery } from './crash-filters.js'
 import { crashUnit, formatNumber, inCurrentScript, language, onLanguageChange, t } from './i18n.js'
 
-const POINT_COLORS = ['#188479', '#c67426', '#a6384d']
+const theme = getComputedStyle(document.documentElement)
+const lowDensityRgb = '242, 216, 171'
+const DENSITY_STOPS = [
+  [0, `rgba(${lowDensityRgb}, 0)`],
+  [.12, `rgb(${lowDensityRgb})`],
+  [.34, '#edaa60'],
+  [.62, '#d46b35'],
+  [1, '#8e3523'],
+]
+const DENSITY_INTENSITY = [[4, .002], [6, .007], [9, .012], [12, .018], [15, .14], [18, .9]]
+const MAX_DENSITY_INTENSITY = .9
+const MIN_ZOOM = 4
+const MAX_ZOOM = 18.4
+const MAX_PITCH = 60
+const CRASH_LAYERS = { points: 'crash-points', heatmap: 'crash-heatmap' }
+const crashLayerIds = Object.values(CRASH_LAYERS)
 const get = id => document.getElementById(id)
 
 const ui = {
-  from: get('date-from'), to: get('date-to'), reset: get('reset-filters'),
+  from: get('date-from'), to: get('date-to'),
   municipality: get('map-municipality'),
+  weather: get('map-weather'),
   type: [...document.querySelectorAll('input[name="severity"]')],
   typeCounts: [0, 1, 2].map(index => get(`type-count-${index}`)),
   total: get('total'), totalUnit: get('total-unit'), mobileTotal: get('mobile-total'),
-  allPoints: get('all-points'), basemap: get('basemap'),
+  mode: get('map-view'), basemap: get('basemap'),
   mapMessage: get('map-message'), legend: get('map-legend'), hexLegend: get('hex-legend'), pointLegend: get('point-legend'),
+  heatLegend: get('heat-legend'), heatRamp: document.querySelector('.heat-ramp'),
   hexRamp: document.querySelector('.legend-bars'), hexLabels: document.querySelector('.legend-ranges'),
   zoomIn: get('zoom-in'), zoomOut: get('zoom-out'), fit: get('fit-serbia'),
   dateError: get('date-error'), filters: get('filters'), open: get('open-filters'),
@@ -35,10 +52,7 @@ let grid
 let worker
 let filters
 let result
-let allPoints = false
-let pointWeight = 0
-let previousDotOpacity = 0
-let pointsLoaded = false
+let mapMode = 'hexagons'
 let visibleGrids = []
 let primaryLayer
 let legendScale
@@ -49,11 +63,12 @@ let popup
 let translatePopup
 let messageKey = ''
 let selectedPopup = 0
-let pointTileError = false
+let crashTileError = false
 let gridError = false
 const detailCache = new Map()
 const basemapCache = new Map()
 const phone = matchMedia('(max-width: 760px)')
+let desktopFiltersOpen = true
 
 function showMessage(key) {
   messageKey = key
@@ -136,9 +151,9 @@ function refreshMessage() {
     showMessage('No crashes match the selected filters.')
   } else if (result && result.matching === result.unmapped) {
     showMessage('Matching crashes have no mapped location.')
-  } else if (pointTileError && pointWeight > 0) {
+  } else if (crashTileError && mapMode !== 'hexagons') {
     showMessage('Some crash tiles could not load. Reload the map to try again.')
-  } else if (gridError && pointWeight < 1) {
+  } else if (gridError && mapMode === 'hexagons') {
     showMessage('Some H3 cells could not load. Reload the map to try again.')
   } else if (basicMap) {
     showMessage('Basic map shown because this browser could not start WebGL.')
@@ -147,13 +162,12 @@ function refreshMessage() {
   }
 }
 
-function applyFilters() {
+function applyFilters(preserveCamera = false) {
   const from = dayNumber(ui.from.value, catalog.epoch)
   const to = dayNumber(ui.to.value, catalog.epoch)
   if (!ui.from.validity.valid || !ui.to.validity.valid || !Number.isInteger(from) || !Number.isInteger(to) || from > to) {
     ui.dateError.textContent = t('Enter a valid start and end date within the available years.')
     ui.dateError.hidden = false
-    ui.reset.disabled = false
     return
   }
   ui.dateError.hidden = true
@@ -161,13 +175,17 @@ function applyFilters() {
   const value = ui.municipality.value
   const municipality = value === '' ? null : value === BELGRADE ? BELGRADE : Number(value)
   const municipalityIds = municipality === BELGRADE ? catalog.belgrade.municipalities : municipality === null ? null : [municipality]
-  filters = { from, to, types, municipality, municipalityIds, severityMask: types.reduce((mask, type) => mask | (1 << type), 0) }
-  ui.reset.disabled = ui.from.value === catalog.firstDate && ui.to.value === catalog.lastDate && types.length === 3 && municipality === null
+  filters = {
+    from, to, types, municipality, municipalityIds, weatherMask: Number(ui.weather.value),
+    severityMask: types.reduce((mask, type) => mask | (1 << type), 0),
+  }
   popup?.remove()
 
   version += 1
   result = undefined
-  if (map?.getLayer('crash-points')) map.setFilter('crash-points', pointFilter())
+  for (const id of crashLayerIds) {
+    if (map?.getLayer(id)) map.setFilter(id, pointFilter())
+  }
   requestCounts()
   if (basicMap) {
     const resolution = municipality === null ? 4 : municipality === BELGRADE ? 6 : 7
@@ -176,16 +194,21 @@ function applyFilters() {
     requestCounts({ resolution, cellCount: catalog.grids[resolution], url: asset(`data/grids/${resolution}.bin.gz`) })
     return
   }
-  if (!get('map-page').hidden && municipality !== fittedMunicipality) fitSelection(fittedMunicipality === undefined ? 0 : 350)
+  if (preserveCamera) {
+    fittedMunicipality = municipality
+    updateFitLabel()
+  } else if (!get('map-page').hidden && municipality !== fittedMunicipality) {
+    fitSelection(fittedMunicipality === undefined ? 0 : 350)
+  }
   updatePresentation()
 }
 
 function requestCounts(grid) {
-  const { from, to, severityMask, municipalityIds } = filters
+  const { from, to, severityMask, municipalityIds, weatherMask } = filters
   worker.postMessage({
     url: asset('data/overview-index.bin.gz'), expectedRows: catalog.total,
     municipalityUrl: asset('data/municipality-index.bin.gz'),
-    version, from, to, severityMask, municipalityIds, grid,
+    version, from, to, severityMask, municipalityIds, weatherMask, grid,
   })
 }
 
@@ -197,17 +220,23 @@ function showGridError(error) {
 
 function pointFilter() {
   if (!filters) return null
-  const { from, to, types, municipalityIds } = filters
+  const { from, to, types, municipalityIds, weatherMask } = filters
   if (!types.length) return ['==', ['get', 'severity'], -1]
   const filter = ['all', ['>=', ['get', 'day'], from], ['<=', ['get', 'day'], to], ['in', ['get', 'severity'], ['literal', types]]]
   if (municipalityIds) filter.push(['in', ['get', 'municipality'], ['literal', municipalityIds]])
+  if (weatherMask) {
+    const conditions = [1, 2, 4, 6].filter(condition => (condition & weatherMask) !== 0)
+    filter.push(['in', ['get', 'weather'], ['literal', conditions]])
+  }
+  if (catalog.excludedPointIds?.length) filter.push(['!', ['in', ['get', 'crash'], ['literal', catalog.excludedPointIds]]])
   return filter
 }
 
 function updateLegend(scale) {
-  ui.hexLegend.hidden = !scale?.length || pointWeight >= .94
-  ui.pointLegend.hidden = pointWeight < .14
-  ui.legend.hidden = ui.hexLegend.hidden && ui.pointLegend.hidden
+  ui.hexLegend.hidden = mapMode !== 'hexagons' || !scale?.length
+  ui.pointLegend.hidden = mapMode !== 'points'
+  ui.heatLegend.hidden = mapMode !== 'heatmap'
+  ui.legend.hidden = ui.hexLegend.hidden && ui.pointLegend.hidden && ui.heatLegend.hidden
   if (ui.hexLegend.hidden || scale === legendScale) return
 
   legendScale = scale
@@ -220,57 +249,82 @@ function updateLegend(scale) {
   }))
 }
 
-function updatePresentation(force = false) {
+function updatePresentation() {
   const zoom = map.getZoom()
-  const blend = allPoints ? { grids: [], points: 1 } : zoomBlend(zoom)
-  if (!allPoints && filters) grid.prepare(zoom, version)
-  visibleGrids = grid.draw(blend.grids, version)
-  pointWeight = blend.points
+  const showHexagons = mapMode === 'hexagons'
+  if (showHexagons && filters) grid.prepare(zoom, version)
+  visibleGrids = grid.draw(zoom, version, showHexagons)
 
-  if (map.getLayer('crash-points')) {
-    const loadPoints = allPoints || zoom >= POINT_FADE[0] - .5
-    if (force || loadPoints !== pointsLoaded) {
-      pointsLoaded = loadPoints
-      map.setLayoutProperty('crash-points', 'visibility', loadPoints ? 'visible' : 'none')
+  const crashLayer = CRASH_LAYERS[mapMode]
+  if (crashLayer && map.getSource('h3-4') && !map.getLayer(crashLayer)) {
+    if (!map.getSource('crashes')) {
+      map.addSource('crashes', { type: 'vector', url: `pmtiles://${asset('data/crashes.pmtiles')}`, promoteId: 'crash' })
     }
-    const base = .67 + .28 * Math.min(Math.max((zoom - 4) / 11, 0), 1)
-    const fill = Math.round(pointWeight * base * 1000) / 1000
-    if (force || fill !== previousDotOpacity) {
-      previousDotOpacity = fill
-      map.setPaintProperty('crash-points', 'circle-opacity', fill)
-      map.setPaintProperty('crash-points', 'circle-stroke-opacity', pointWeight * .85)
+    map.addLayer(mapMode === 'points' ? pointLayer() : heatLayer(), firstBasemapLabel())
+  }
+  for (const id of crashLayerIds) {
+    const visibility = id === crashLayer ? 'visible' : 'none'
+    if (map.getLayer(id) && map.getLayoutProperty(id, 'visibility') !== visibility) {
+      map.setLayoutProperty(id, 'visibility', visibility)
     }
   }
 
   const activeGrid = visibleGrids[0]
-  const dotsLead = pointWeight >= .5
-  const layer = dotsLead ? 'crash-points' : activeGrid?.hitLayers[0]?.id
+  const layer = crashLayer ?? activeGrid?.hitLayers[0]?.id
   if (layer !== primaryLayer) popup?.remove()
   primaryLayer = layer
   updateLegend(activeGrid?.scale)
   refreshMessage()
 }
 
-function addCrashLayers() {
-  updateBasemapLabels()
-  const firstLabel = map.getStyle().layers.find(layer => layer.type === 'symbol' && /^(place_|label_)/.test(layer.id))?.id
-  grid.addLayers(firstLabel)
-  map.addSource('crashes', { type: 'vector', url: `pmtiles://${asset('data/crashes.pmtiles')}`, promoteId: 'crash' })
-  map.addLayer({
-    id: 'crash-points', type: 'circle', source: 'crashes', 'source-layer': 'crashes',
+function firstBasemapLabel() {
+  return map.getStyle().layers.find(layer => layer.type === 'symbol' && /^(place_|label_)/.test(layer.id))?.id
+}
+
+function pointLayer() {
+  const [damage, injury, fatal] = ['--damage', '--injury', '--fatal'].map(color => theme.getPropertyValue(color).trim())
+  return {
+    id: CRASH_LAYERS.points, type: 'circle', source: 'crashes', 'source-layer': 'crashes',
     layout: { 'circle-sort-key': ['get', 'severity'], visibility: 'none' },
     filter: pointFilter(),
     paint: {
       'circle-radius': ['interpolate', ['linear'], ['zoom'], 4, 1, 9, 1.8, 12, 3.4, 16, 5.1],
-      'circle-color': ['match', ['get', 'severity'], 0, POINT_COLORS[0], 1, POINT_COLORS[1], POINT_COLORS[2]],
-      'circle-opacity': 0,
-      'circle-opacity-transition': { duration: 0, delay: 0 },
+      'circle-color': ['match', ['get', 'severity'], 0, damage, 1, injury, fatal],
+      'circle-opacity': ['interpolate', ['linear'], ['zoom'], 4, .67, 15, .95],
       'circle-stroke-width': ['interpolate', ['linear'], ['zoom'], 8, 0, 12, .65, 16, .95],
-      'circle-stroke-color': '#fff', 'circle-stroke-opacity': 0,
-      'circle-stroke-opacity-transition': { duration: 0, delay: 0 },
+      'circle-stroke-color': '#fff', 'circle-stroke-opacity': .85,
     },
-  }, firstLabel)
-  updatePresentation(true)
+  }
+}
+
+function heatmapIntensity() {
+  const mappedCount = result ? result.matching - result.unmapped : 0
+  // Bring sparse selections into view while preserving differences between their hotspots.
+  const multiplier = mappedCount > 0 ? (catalog.mapped / mappedCount) ** .75 : 1
+  return ['interpolate', ['exponential', 1.6], ['zoom'],
+    ...DENSITY_INTENSITY.flatMap(([zoom, intensity]) => [zoom, Math.min(MAX_DENSITY_INTENSITY, intensity * multiplier)]),
+  ]
+}
+
+function heatLayer() {
+  return {
+    id: CRASH_LAYERS.heatmap, type: 'heatmap', source: 'crashes', 'source-layer': 'crashes',
+    layout: { visibility: 'none' },
+    filter: pointFilter(),
+    paint: {
+      'heatmap-radius': ['interpolate', ['linear'], ['zoom'], 4, 6, 9, 12, 12, 14, 18, 28],
+      'heatmap-intensity': heatmapIntensity(),
+      'heatmap-intensity-transition': { duration: 0, delay: 0 },
+      'heatmap-color': ['interpolate', ['linear'], ['heatmap-density'], ...DENSITY_STOPS.flat()],
+      'heatmap-opacity': .82,
+    },
+  }
+}
+
+function addCrashLayers() {
+  updateBasemapLabels()
+  grid.addLayers(firstBasemapLabel())
+  updatePresentation()
 }
 
 function element(tag, text, className) {
@@ -345,13 +399,13 @@ function openHex(event, feature, center = event.lngLat) {
   const jump = element('button', '', 'popup-action')
   jump.type = 'button'
   jump.onclick = () => {
-    popup?.remove()
-    map.easeTo({ center, zoom: Math.max(map.getZoom(), POINT_FADE[1] + .3), duration: 450 })
+    map.easeTo({ center, zoom: Math.max(map.getZoom(), 12), duration: 450 })
+    setMapMode('points')
   }
   content.append(heading, jump)
   openPopup(event.lngLat, content, () => {
     heading.textContent = `${formatNumber(count)} ${crashUnit(count)}`
-    jump.textContent = t('Zoom to crashes')
+    jump.textContent = t('Show points here')
   })
 }
 
@@ -368,6 +422,26 @@ async function getCrashDetails(id) {
   const details = (await detailCache.get(block))[id]
   if (!details) throw new Error(`No details for crash ${id}`)
   return details
+}
+
+function popupWeather(weather) {
+  const section = element('div', '', 'popup-weather')
+  const readings = element('dl')
+  const snow = weather.snowfallWaterEquivalentMm
+  const rain = weather.rainMm ?? (Number.isFinite(weather.precipitationMm)
+    ? Math.max(0, Math.round((weather.precipitationMm - (snow ?? 0)) * 100) / 100)
+    : undefined)
+  for (const [label, value, unit] of [
+    ['Temperature', weather.temperatureC, '°C'],
+    ['Rain', rain > 0 ? rain : undefined, 'mm'],
+    ['Snowfall (water equivalent)', snow > 0 ? snow : undefined, 'mm'],
+  ]) {
+    if (!Number.isFinite(value)) continue
+    readings.append(element('dt', t(label)), element('dd', `${formatNumber(value)} ${unit}`))
+  }
+  if (rain === 0 && !(snow > 0)) readings.append(element('dt', t('Weather')), element('dd', t('Dry')))
+  section.append(readings)
+  return section
 }
 
 function openCrashes(anchor, crashes) {
@@ -404,6 +478,7 @@ function openCrashes(anchor, crashes) {
       body.replaceChildren(
         element('h3', t(crash.type)), element('p', `${inCurrentScript(crash.place)} · ${when}`, 'popup-meta'),
       )
+      if (crash.weather) body.append(popupWeather(crash.weather))
       const shown = new Map()
       for (const [participantsEn, detailEn, participantsSr, detailSr] of crash.details) {
         const participants = language === 'en' ? participantsEn
@@ -416,8 +491,8 @@ function openCrashes(anchor, crashes) {
         item.append(element('p', participants, 'popup-meta'), element('p', detail))
         body.append(item)
       }
-      if (crash.location.startsWith('decimal_restored')) {
-        body.append(element('p', t(crash.location.endsWith('_review') ? 'Recovered location · review pending' : 'Recovered location'), 'popup-review'))
+      if (crash.location === 'decimal_restored_review') {
+        body.append(element('p', t('Recovered location · review pending'), 'popup-review'))
       }
     } catch (error) {
       if (token !== selectedPopup) return
@@ -428,10 +503,10 @@ function openCrashes(anchor, crashes) {
 }
 
 function handleMapClick(event) {
-  if (pointWeight >= .25 && map.getLayer('crash-points')) {
+  if (mapMode === 'points' && map.getLayer(CRASH_LAYERS.points)) {
     const { x, y } = event.point
     const radius = matchMedia('(pointer: coarse)').matches ? 9 : 5
-    const hits = map.queryRenderedFeatures([[x - radius, y - radius], [x + radius, y + radius]], { layers: ['crash-points'] })
+    const hits = map.queryRenderedFeatures([[x - radius, y - radius], [x + radius, y + radius]], { layers: [CRASH_LAYERS.points] })
     const candidates = new Map()
     for (const hit of hits) {
       const id = hit.properties.crash
@@ -451,7 +526,7 @@ function handleMapClick(event) {
       if (!map.getLayer(id)) continue
       const [hex] = map.queryRenderedFeatures(event.point, { layers: [id] })
       if (hex) {
-        const ring = id === grid.columnId && grid.geometry[hex.id]?.geometry.coordinates[0]
+        const ring = id === grid.columnId && grid.featureById.get(hex.id)?.geometry.coordinates[0]
         // A click on a raised face can project to a different cell at ground level.
         const center = ring && ring.slice(0, -1).reduce(([lon, lat], point) => [
           lon + point[0] / (ring.length - 1), lat + point[1] / (ring.length - 1),
@@ -465,33 +540,44 @@ function handleMapClick(event) {
 }
 
 function setFilterDrawer(open, focus = true) {
-  ui.filters.classList.toggle('is-open', open)
-  ui.backdrop.hidden = !open
+  const sheetOpen = phone.matches && open
+  if (!phone.matches) desktopFiltersOpen = open
+  get('map-page').classList.toggle('filters-collapsed', !phone.matches && !open)
+  ui.filters.classList.toggle('is-open', sheetOpen)
+  ui.backdrop.hidden = !sheetOpen
   ui.open.setAttribute('aria-expanded', String(open))
-  get('map-panel').inert = open
-  if (focus) (open ? ui.close : ui.open).focus()
+  ui.mobileTotal.setAttribute('aria-hidden', String(open))
+  get('map-panel').inert = sheetOpen
+  if (focus && phone.matches) (open ? ui.close : ui.open).focus()
+  resizeMap()
+}
+
+function setMapMode(mode) {
+  mapMode = mode
+  ui.mode.value = mode
+  popup?.remove()
+  map.getCanvas().style.cursor = ''
+  updatePresentation()
 }
 
 function bindControls() {
   ui.open.onclick = () => setFilterDrawer(ui.open.getAttribute('aria-expanded') !== 'true')
   ui.close.onclick = ui.backdrop.onclick = () => setFilterDrawer(false)
   document.addEventListener('keydown', event => {
-    if (event.key === 'Escape' && ui.open.getAttribute('aria-expanded') === 'true') setFilterDrawer(false)
+    if (event.key === 'Escape' && ui.filters.classList.contains('is-open')) setFilterDrawer(false)
   })
-  phone.addEventListener('change', () => setFilterDrawer(false, false))
+  phone.addEventListener('change', () => setFilterDrawer(!phone.matches && desktopFiltersOpen, false))
+  setFilterDrawer(!phone.matches && desktopFiltersOpen, false)
   get('filter-form').addEventListener('submit', event => event.preventDefault())
-  const sharedFilters = bindCrashFilters({
+  bindCrashFilters({
     from: ui.from, to: ui.to, types: ui.type, municipality: ui.municipality, municipalities: catalog.municipalities,
+    weather: ui.weather, hasWeather: catalog.weatherFilter,
     hasBelgrade: Boolean(catalog.belgrade?.municipalities.length),
     firstDate: catalog.firstDate, lastDate: catalog.lastDate, onChange: applyFilters,
   })
-  ui.reset.onclick = sharedFilters.reset
-  ui.allPoints.onclick = () => {
-    allPoints = !allPoints
-    popup?.remove()
-    ui.allPoints.setAttribute('aria-checked', String(allPoints))
-    updatePresentation(true)
-  }
+  ui.mode.onchange = () => setMapMode(ui.mode.value)
+  const densityLegendStops = DENSITY_STOPS.slice(1).map(([density, color]) => `${color} ${density * 100}%`)
+  ui.heatRamp.style.background = `linear-gradient(to right, ${densityLegendStops.join(', ')})`
   ui.zoomIn.onclick = () => map.zoomIn({ duration: 250 })
   ui.zoomOut.onclick = () => map.zoomOut({ duration: 250 })
   ui.fit.onclick = () => { popup?.remove(); fitSelection(350) }
@@ -514,10 +600,23 @@ function bindControls() {
   }
 }
 
-function startInteractiveMap(style) {
+function cameraFromLink() {
+  const values = viewQuery.get('camera')?.split(',')
+  if (values?.length !== 5 || values.some(value => !value.trim())) return
+  const numbers = values.map(Number)
+  if (!numbers.every(Number.isFinite)) return
+  const [lng, lat, zoom, bearing, pitch] = numbers
+  if (Math.abs(lng) > 180 || Math.abs(lat) > 85.051129 || Math.abs(bearing) > 180
+    || zoom < MIN_ZOOM || zoom > MAX_ZOOM || pitch < 0 || pitch > MAX_PITCH) return
+  return { center: [lng, lat], zoom, bearing, pitch }
+}
+
+function startInteractiveMap(style, camera) {
   map = new maplibregl.Map({
     container: 'map', style, center: [20.8, 44.1], zoom: 6,
-    minZoom: 4, maxZoom: 18.4, dragRotate: true, pitchWithRotate: true, touchPitch: true,
+    ...camera,
+    minZoom: MIN_ZOOM, maxZoom: MAX_ZOOM, maxPitch: MAX_PITCH,
+    dragRotate: true, pitchWithRotate: true, touchPitch: true,
     renderWorldCopies: false, attributionControl: { compact: true },
     locale: {
       'Map.Title': t('Map'),
@@ -526,22 +625,23 @@ function startInteractiveMap(style) {
     },
     canvasContextAttributes: { antialias: false },
   })
-  grid = createCrashGrid(map, catalog.grids, { request: requestCounts, onUpdate: updatePresentation, onError: showGridError })
+  grid = createCrashGrid(map, catalog.grids, catalog.gridTiles, { request: requestCounts, onUpdate: updatePresentation, onError: showGridError })
   map.touchZoomRotate.disableRotation()
   map.on('style.load', addCrashLayers)
   map.on('zoom', () => updatePresentation())
   map.on('pitch', () => updatePresentation())
+  map.on('moveend', () => updatePresentation())
   map.on('click', handleMapClick)
   map.on('mousemove', event => {
     const layers = visibleGrids.flatMap(({ hitLayers }) => hitLayers.map(({ id }) => id))
-    if (pointWeight >= .25) layers.push('crash-points')
+    if (mapMode === 'points') layers.push(CRASH_LAYERS.points)
     const visibleLayers = layers.filter(layer => map.getLayer(layer))
     const interactive = visibleLayers.length && map.queryRenderedFeatures(event.point, { layers: visibleLayers }).length > 0
     map.getCanvas().style.cursor = interactive ? 'pointer' : ''
   })
   map.on('error', event => {
     if (event.sourceId === 'crashes' || event.error?.message?.includes('crashes.pmtiles')) {
-      pointTileError = true
+      crashTileError = true
       refreshMessage()
     }
     console.warn(event.error)
@@ -550,18 +650,23 @@ function startInteractiveMap(style) {
 
 async function initialize() {
   document.fonts?.load('400 16px "IBM Plex Sans"', 'Belgrade Београд Niš Čačak Đ Š Ž').catch(console.warn)
+  ui.basemap.value = viewOption(ui.basemap, 'basemap') ?? ui.basemap.value
+  const camera = cameraFromLink()
   const [metadata, style] = await Promise.all([
     loadJSON(asset('data/catalog.json')), styleFor(ui.basemap.value),
   ])
   catalog = metadata
   try {
-    startInteractiveMap(style)
+    startInteractiveMap(style, camera)
+    mapMode = viewOption(ui.mode, 'view') ?? mapMode
+    ui.mode.value = mapMode
   } catch (error) {
     if (!/webgl/i.test(error.message)) throw error
     console.warn(error)
     basicMap = createBasicMap(get('map'), catalog, updateLegend)
-    document.querySelector('.map-toolbar').hidden = true
-    document.querySelector('.map-controls').hidden = true
+    document.querySelector('.map-options').hidden = true
+    document.querySelector('.zoom-controls').hidden = true
+    ui.fit.hidden = true
   }
   worker = new Worker(new URL('./overview-worker.js', import.meta.url), { type: 'module' })
   worker.onmessage = ({ data }) => {
@@ -577,13 +682,29 @@ async function initialize() {
     if (data.error) { showError(new Error(data.error)); return }
     failed = false
     result = data
+    if (map?.getLayer(CRASH_LAYERS.heatmap)) {
+      map.setPaintProperty(CRASH_LAYERS.heatmap, 'heatmap-intensity', heatmapIntensity())
+    }
     updateCounts(data)
   }
   worker.onerror = event => showError(new Error(event.message))
   bindControls()
   for (const control of [ui.from, ui.to, ...ui.type, ui.municipality]) control.disabled = false
-  if (map) for (const control of [ui.allPoints, ui.basemap, ui.zoomIn, ui.zoomOut, ui.fit]) control.disabled = false
-  applyFilters()
+  if (map) for (const control of [ui.mode, ui.basemap, ui.zoomIn, ui.zoomOut, ui.fit]) control.disabled = false
+  applyFilters(Boolean(camera))
+}
+
+export function mapLinkParams() {
+  if (!filters) return null
+  const params = filterLinkParams(catalog.municipalities)
+  if (map) {
+    const { lng, lat } = map.getCenter().wrap()
+    const angles = [map.getZoom(), map.getBearing(), map.getPitch()].map(value => value.toFixed(2))
+    params.set('view', mapMode)
+    params.set('basemap', ui.basemap.value)
+    params.set('camera', [lng.toFixed(5), lat.toFixed(5), ...angles].join(','))
+  }
+  return params
 }
 
 export function resizeMap() {
@@ -593,7 +714,7 @@ export function resizeMap() {
 }
 
 export function closeMapFilters() {
-  setFilterDrawer(false, false)
+  if (phone.matches) setFilterDrawer(false, false)
 }
 
 export function startMap() {

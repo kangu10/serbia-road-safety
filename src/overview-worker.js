@@ -1,7 +1,6 @@
 import { loadGzip } from './data.js'
 
 const RECORD_SIZE = 4
-const NO_LOCATION = 65535
 const memberships = new Map()
 let records
 let municipalityIndex
@@ -14,7 +13,7 @@ function readIndex(url, length) {
   })
 }
 
-async function selectCrashes({ url, municipalityUrl, expectedRows, from, to, severityMask, municipalityIds }) {
+async function selectCrashes({ url, municipalityUrl, expectedRows, from, to, severityMask, municipalityIds, weatherMask }) {
   records ??= readIndex(url, expectedRows * RECORD_SIZE).catch(error => {
     records = undefined
     throw error
@@ -38,19 +37,21 @@ async function selectCrashes({ url, municipalityUrl, expectedRows, from, to, sev
     const day = rows.getUint16(offset, true)
     if (day < from || day > to) continue
     if (municipalities && !selected.has(municipalities.getUint16(index * 2, true))) continue
+    const flags = rows.getUint8(offset + 3)
+    if (weatherMask && !(weatherMask & (flags >> 1))) continue
     const type = rows.getUint8(offset + 2)
     typeCounts[type] += 1
     if (!(severityMask & (1 << type))) continue
     matching += 1
-    if (rows.getUint8(offset + 3)) mapped[mappedCount++] = index
+    if (flags & 1) mapped[mappedCount++] = index
     else unmapped += 1
   }
   return { matching, unmapped, typeCounts, mapped: mapped.subarray(0, mappedCount) }
 }
 
-function readMembership(url, rowCount) {
+function readMembership(url, length) {
   if (!memberships.has(url)) {
-    memberships.set(url, readIndex(url, rowCount * 2).catch(error => {
+    memberships.set(url, readIndex(url, length).catch(error => {
       memberships.delete(url)
       throw error
     }))
@@ -69,12 +70,14 @@ self.onmessage = async ({ data }) => {
       return
     }
 
-    const index = await readMembership(grid.url, expectedRows)
+    const indexSize = grid.indexSize ?? 2
+    const index = await readMembership(grid.url, expectedRows * indexSize)
     if (version !== selection.version) return
     const counts = new Uint32Array(grid.cellCount)
     for (const row of mapped) {
-      const cell = index.getUint16(row * 2, true)
-      if (cell === NO_LOCATION || cell >= counts.length) throw new Error('Invalid H3 cell membership')
+      const offset = row * indexSize
+      const cell = indexSize === 4 ? index.getUint32(offset, true) : index.getUint16(offset, true)
+      if (cell >= counts.length) throw new Error('Invalid H3 cell membership')
       counts[cell] += 1
     }
     self.postMessage({ version, resolution: grid.resolution, counts }, [counts.buffer])

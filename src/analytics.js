@@ -1,20 +1,29 @@
 import { asset, dayNumber, loadGzip, loadJSON } from './data.js'
-import { BELGRADE, bindCrashFilters } from './crash-filters.js'
+import { BELGRADE, bindCrashFilters, filterLinkParams, viewOption, viewQuery } from './crash-filters.js'
 import { crashUnit, formatNumber, inCurrentScript, language, onLanguageChange, t } from './i18n.js'
 
 const labels = ['Property damage only', 'Injury', 'Fatal']
 const colors = ['damage', 'injury', 'fatal']
 const DAY_MS = 86_400_000
 const PAGE_SIZE = 24
+const timelineBarMin = { day: '23px', week: '43px', month: '30px', year: '25px' }
+const municipalityMetrics = {
+  population: { field: 'population', scale: 100_000, unit: 'crashes per 100,000 residents' },
+  area: { field: 'areaKm2', scale: 100, unit: 'crashes per 100 km²' },
+  road: { field: 'roadKm', scale: 1, unit: 'crashes per km of road' },
+}
 const get = id => document.getElementById(id)
-let compactNumber, shortDate, fullDate, monthDate, weekdays
+let compactNumber, rateNumber, smallRateNumber, shortDate, fullDate, monthDate, monthTick, weekdays
 
 function updateFormats() {
   const locale = language === 'en' ? 'en-GB' : language
   compactNumber = new Intl.NumberFormat(locale, { notation: 'compact' }).format
+  rateNumber = new Intl.NumberFormat(locale, { maximumFractionDigits: 2 }).format
+  smallRateNumber = new Intl.NumberFormat(locale, { maximumFractionDigits: 4 }).format
   shortDate = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', timeZone: 'UTC' })
   fullDate = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeZone: 'UTC' })
   monthDate = new Intl.DateTimeFormat(locale, { month: 'short', year: 'numeric', timeZone: 'UTC' })
+  monthTick = new Intl.DateTimeFormat(locale, { month: 'short', timeZone: 'UTC' })
   const weekday = new Intl.DateTimeFormat(locale, { weekday: 'long', timeZone: 'UTC' })
   weekdays = Array.from({ length: 7 }, (_, index) => weekday.format(Date.UTC(2024, 0, index + 1)))
 }
@@ -59,7 +68,7 @@ function summaryCards(counts) {
   })
 }
 
-function barRow(label, count, max, action) {
+function barRow(label, value, max, action) {
   const row = element('div', 'rank-row')
   const track = element('span', 'rank-track')
   const bar = element(action ? 'button' : 'span', 'rank-bar')
@@ -67,14 +76,15 @@ function barRow(label, count, max, action) {
     bar.type = 'button'
     bar.dataset.municipality = action.id
     bar.setAttribute('aria-pressed', String(action.selected))
-    bar.setAttribute('aria-label', label + ' · ' + formatNumber(count) + ' ' + crashUnit(count))
+    bar.setAttribute('aria-label', label + ' · ' + action.description)
+    bar.title = action.description
     bar.onclick = action.select
   } else {
     track.setAttribute('aria-hidden', 'true')
   }
-  bar.style.width = (max ? count / max * 100 : 0) + '%'
+  bar.style.width = (max ? value / max * 100 : 0) + '%'
   track.append(bar)
-  row.append(element('span', 'rank-label', label), track, element('span', 'rank-value', formatNumber(count)))
+  row.append(element('span', 'rank-label', label), track, element('span', 'rank-value', action?.display ?? formatNumber(value)))
   return row
 }
 
@@ -82,8 +92,11 @@ function timelinePages(buckets, group) {
   const pages = []
   for (const bucket of buckets) {
     const current = pages.at(-1)
-    const newMonth = current && current[0].start.getUTCMonth() !== bucket.start.getUTCMonth()
-    if (!current || (group === 'day' ? newMonth : current.length === PAGE_SIZE)) pages.push([])
+    const first = current?.[0].start
+    const startsNewPage = group === 'day' ? first?.getUTCMonth() !== bucket.start.getUTCMonth()
+      : group === 'month' ? first?.getUTCFullYear() !== bucket.start.getUTCFullYear()
+      : current?.length === PAGE_SIZE
+    if (!current || startsNewPage) pages.push([])
     pages.at(-1).push(bucket)
   }
   return pages
@@ -92,17 +105,19 @@ function timelinePages(buckets, group) {
 function bucketLabel(bucket, group, short) {
   const { start, end } = bucket
   if (group === 'year') return String(start.getUTCFullYear())
-  if (group === 'month') return monthDate.format(start)
+  if (group === 'month') return (short ? monthTick : monthDate).format(start)
   if (short) return shortDate.format(start)
   return fullDate.formatRange(start, end)
 }
 
-function bindDashboard(data, belgrade) {
-  const belgradeIds = new Set(belgrade?.municipalities)
+function bindDashboard(data, catalog, baselines) {
+  const belgradeIds = new Set(catalog.belgrade?.municipalities)
+  const municipalityBaselines = baselines?.municipalities ?? {}
   const form = get('analytics-filters')
   const from = get('analytics-from')
   const to = get('analytics-to')
   const municipality = get('analytics-municipality')
+  const weather = get('analytics-weather')
   const period = get('analytics-period')
   const timeline = get('timeline')
   const scroll = get('timeline-scroll')
@@ -112,16 +127,27 @@ function bindDashboard(data, belgrade) {
   const earlier = get('timeline-prev')
   const later = get('timeline-next')
   const municipalityChart = get('municipality-chart')
+  const metricSelect = get('municipality-metric')
+  const baselineNote = get('municipality-baseline')
+  const roadBaselineNote = get('municipality-road-baseline')
+  const unavailableNote = get('municipality-unavailable')
+  for (const [mode, metric] of Object.entries(municipalityMetrics)) {
+    metricSelect.querySelector(`[value="${mode}"]`).disabled =
+      !data.municipalities.some(name => municipalityBaselines[name]?.[metric.field] > 0)
+  }
+  period.value = viewOption(period, 'group') ?? period.value
+  metricSelect.value = viewOption(metricSelect, 'metric') ?? metricSelect.value
   const more = get('municipality-more')
   const dateError = get('analytics-date-error')
   const types = [...form.querySelectorAll('[name="analytics-severity"]')]
   const epoch = Date.parse(data.firstDate)
-  let timelinePage = 0
-  let expanded = false
+  const requestedPage = Number(viewQuery.get('timeline'))
+  let timelinePage = Number.isSafeInteger(requestedPage) && requestedPage >= 0 ? requestedPage : 0
+  let expanded = viewQuery.get('expanded') === '1'
   let series
   let pages
   let group
-  let ranking
+  let municipalityRows
   let pageLabel
 
   function hideTooltip() {
@@ -150,8 +176,10 @@ function bindDashboard(data, belgrade) {
     axis.append(...[max, max * .75, max / 2, max * .25, 0].map(value => element('span', '', compactNumber(value))))
     const bars = element('div', 'timeline-bars')
     bars.style.setProperty('--bars', visible.length)
-    bars.style.setProperty('--bar-min', group === 'day' ? '23px' : group === 'year' ? '25px' : '43px')
-    pageLabel = group === 'day' ? monthDate.format(visible[0].start) : pageCount > 1
+    bars.style.setProperty('--bar-min', timelineBarMin[group])
+    if (group === 'day') pageLabel = monthDate.format(visible[0].start)
+    else if (group === 'month') pageLabel = String(visible[0].start.getUTCFullYear())
+    else pageLabel = pageCount > 1
       ? bucketLabel(visible[0], group, false) + ' ' + t('to') + ' ' + bucketLabel(visible.at(-1), group, false)
       : t('Hover or focus a bar for its crash count.')
     hideTooltip()
@@ -198,19 +226,35 @@ function bindDashboard(data, belgrade) {
   }
 
   function renderRanking() {
+    const metric = municipalityMetrics[metricSelect.value]
+    const isRoadMetric = metricSelect.value === 'road'
+    const ranking = municipalityRows.flatMap(item => {
+      if (!metric) return [{ ...item, value: item.count }]
+      const denominator = municipalityBaselines[item.name]?.[metric.field]
+      return denominator > 0 ? [{ ...item, denominator, value: item.count * metric.scale / denominator }] : []
+    }).sort((a, b) => b.value - a.value || a.name.localeCompare(b.name, 'sr-Latn'))
+    baselineNote.hidden = !metric || isRoadMetric
+    roadBaselineNote.hidden = !isRoadMetric
+    unavailableNote.hidden = ranking.length === municipalityRows.length
     const shown = expanded ? ranking : ranking.slice(0, 8)
-    municipalityChart.replaceChildren(...shown.map(({ name, id, count }) => {
+    municipalityChart.replaceChildren(...shown.map(({ name, id, count, denominator, value }) => {
       const selected = municipality.value === String(id)
-      return barRow(inCurrentScript(name), count, ranking[0].count, {
-        id, selected,
+      const countDescription = formatNumber(count) + ' ' + crashUnit(count)
+      const display = metric
+        ? (isRoadMetric && value < .01 ? smallRateNumber(value) : rateNumber(value))
+        : formatNumber(value)
+      const operands = isRoadMetric ? `${countDescription} / ${rateNumber(denominator)} ${t('km')}` : countDescription
+      const description = metric ? `${display} ${t(metric.unit)} (${operands})` : countDescription
+      return barRow(inCurrentScript(name), value, ranking[0].value, {
+        id, selected, display, description,
         select() {
           municipality.value = selected ? '' : String(id)
-          sharedFilters.commit()
+          commitFilters()
           municipalityChart.querySelector('[data-municipality="' + id + '"]')?.focus({ preventScroll: true })
         },
       })
     }))
-    if (!shown.length) municipalityChart.append(element('p', 'chart-empty', t('No crashes match the date and severity filters.')))
+    if (!shown.length) municipalityChart.append(element('p', 'chart-empty', t('No municipality values are available for these filters.')))
     more.hidden = ranking.length <= 8
     more.setAttribute('aria-expanded', String(expanded))
     more.textContent = t(expanded ? 'Show top 8' : 'Show all municipalities')
@@ -233,9 +277,11 @@ function bindDashboard(data, belgrade) {
     const checked = types.map(type => Number(type.checked))
     const isBelgrade = municipality.value === BELGRADE
     const selected = isBelgrade ? belgradeIds : municipality.value === '' ? null : new Set([Number(municipality.value)])
-    for (const [day, id, damage, injury, fatal] of data.rows) {
+    const weatherMask = Number(weather.value)
+    for (const [day, id, damage, injury, fatal, condition] of data.rows) {
       if (day < start) continue
       if (day > end) break
+      if (weatherMask && !(weatherMask & condition)) continue
       const count = damage * checked[0] + injury * checked[1] + fatal * checked[2]
       municipalityCounts[id] += count
       if (selected && !selected.has(id)) continue
@@ -248,9 +294,8 @@ function bindDashboard(data, belgrade) {
     series = buckets
     pages = timelinePages(buckets, group)
     if (resetPage) timelinePage = 0
-    ranking = municipalityCounts.map((count, id) => ({ name: data.municipalities[id], count, id }))
+    municipalityRows = municipalityCounts.map((count, id) => ({ name: data.municipalities[id], count, id }))
       .filter(item => item.count > 0 && (!isBelgrade || belgradeIds.has(item.id)))
-      .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name, 'sr-Latn'))
 
     get('analytics-totals').replaceChildren(...summaryCards(totals))
     get('weekday-chart').replaceChildren(...weekdays.map((day, index) =>
@@ -259,40 +304,50 @@ function bindDashboard(data, belgrade) {
     renderRanking()
   }
 
-  const sharedFilters = bindCrashFilters({
+  const commitFilters = bindCrashFilters({
     from, to, types, municipality, municipalities: data.municipalities,
+    weather, hasWeather: catalog.weatherFilter,
     hasBelgrade: belgradeIds.size > 0,
     firstDate: data.firstDate, lastDate: data.lastDate, onChange: update,
   })
   form.onsubmit = event => event.preventDefault()
-  form.onreset = event => {
-    event.preventDefault()
-    period.value = 'auto'
-    expanded = false
-    sharedFilters.reset()
-  }
   get('analytics-page').addEventListener('scroll', hideTooltip, { capture: true })
   window.addEventListener('resize', hideTooltip)
   window.addEventListener('hashchange', hideTooltip)
   period.onchange = update
+  metricSelect.onchange = renderRanking
   earlier.onclick = () => { timelinePage -= 1; renderTimeline() }
   later.onclick = () => { timelinePage += 1; renderTimeline() }
   more.onclick = () => { expanded = !expanded; renderRanking() }
   onLanguageChange(() => { updateFormats(); update({ resetPage: false }) })
   updateFormats()
-  update()
+  update({ resetPage: false })
+
+  return () => {
+    const params = filterLinkParams(data.municipalities)
+    params.set('group', period.value)
+    params.set('metric', metricSelect.value)
+    if (timelinePage > 0) params.set('timeline', timelinePage)
+    if (expanded) params.set('expanded', '1')
+    return params
+  }
 }
 
 export async function startAnalytics() {
   const status = get('analytics-status')
   try {
-    const [data, catalog] = await Promise.all([
+    const [data, catalog, baselines] = await Promise.all([
       loadGzip(asset('data/analytics.json.gz')).then(response => response.json()),
       loadJSON(asset('data/catalog.json')),
+      loadJSON(asset('data/municipality-baselines.json')).catch(error => {
+        console.warn('Municipality denominators could not be loaded', error)
+        return null
+      }),
     ])
-    bindDashboard(data, catalog.belgrade)
+    const linkParams = bindDashboard(data, catalog, baselines)
     status.hidden = true
     get('analytics-dashboard').hidden = false
+    return linkParams
   } catch (error) {
     status.dataset.i18n = 'Crash statistics could not be loaded. Reload the page to try again.'
     status.textContent = t(status.dataset.i18n)
