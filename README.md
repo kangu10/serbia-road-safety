@@ -1,6 +1,6 @@
 # Road safety in Serbia
 
-A local MapLibre prototype built from the cleaned 2015–2025 crash GeoPackage. The map view selector offers **Hexagons**, **Points**, and **Heatmap**. The hexagon grid cross-fades from H3 resolution 4 through 10 as you zoom. The heatmap shows relative crash density and scales its intensity to the number of mapped crashes in the selection. All three views use the shared filters.
+A local MapLibre prototype built from the cleaned 2015–2025 crash GeoPackage. The map view selector offers **Hexagons**, **Points** and **Heatmap**. The hexagon grid cross-fades from H3 resolution 4 through 10 as you zoom. The heatmap shows relative crash density and scales its intensity to the number of mapped crashes in the selection. All three views use the shared filters.
 
 ## Open the prototype
 
@@ -17,9 +17,9 @@ The crash data assets are included. The three OpenMapTiles basemaps use the Open
 
 The language menu defaults to Serbian Latin and also offers Serbian Cyrillic and English. Crash popups use the original Serbian participant and crash descriptions and the GeoPackage's English translations.
 
-**Analytics** loads daily municipality and severity counts on demand. The dashboard includes municipality rankings, a time series with daily through annual grouping, and totals by day of week. **About** offers the cleaned GeoPackage as a ZIP download.
+**Analytics** loads daily municipality and severity counts on demand. The dashboard includes municipality rankings, a time series with daily through annual grouping and totals by day of week. **About** offers the cleaned GeoPackage as a ZIP download.
 
-The municipality chart can rank the selected crashes by count, per 100,000 residents, or per 100 km². The denominators in `public/data/municipality-baselines.json` use Table 1.1 of the Statistical Office's 2025 publication, which includes mid-2024 population estimates. Niš uses the city figures minus Niška Banja, which appears separately in the crash records. Požarevac, Užice, and Vranje use city-wide figures. [Municipalities and Regions of the Republic of Serbia, 2025](https://www.stat.gov.rs/en-us/publikacije/publication/?p=17630)
+The municipality chart can rank the selected crashes by count, per 100,000 residents or per 100 km². The denominators in `public/data/municipality-baselines.json` use Table 1.1 of the Statistical Office's 2025 publication, which includes mid-2024 population estimates. Niš uses the city figures minus Niška Banja, which appears separately in the crash records. Požarevac, Užice and Vranje use city-wide figures. [Municipalities and Regions of the Republic of Serbia, 2025](https://www.stat.gov.rs/en-us/publikacije/publication/?p=17630)
 
 The **Per km of road** metric divides the filtered crash count by the road kilometres inside each municipality. Road lengths use the cleaned December 2026 network and the 9 December 2026 Geofabrik municipality boundaries, measured in UTM zone 34N. The calculation excludes the remaining bridleways and counts separately mapped carriageways as separate lines. The app loads only the resulting totals. [Geofabrik Serbia extract](https://download.geofabrik.de/europe/serbia.html) · [OpenStreetMap attribution](https://www.openstreetmap.org/copyright)
 
@@ -37,7 +37,7 @@ python scripts/build-data.py 'C:\work\Serbia car accidents map\serbia_accidents_
 
 The working GeoPackage keeps crashes covered by the combined Serbia and Kosovo administrative boundaries, including points on the boundary. The cutline uses OpenStreetMap data © OpenStreetMap contributors under the Open Database License. [Serbia boundary](https://www.openstreetmap.org/relation/1741311) · [Kosovo boundary](https://www.openstreetmap.org/relation/2088990)
 
-Map and Analytics share date, severity, municipality, and weather filters. Rain and snowfall are rounded separately to 0.01 mm. Mixed conditions match both rain and snow, and missing estimates are included only in the all-weather totals. The filter worker loads the municipality index on demand and loads H3 memberships as each resolution approaches. The two finest resolutions load geometry for the visible area. Every hex count uses the actual point locations at that resolution. The hexagon colors and legend use the highest matching cell count at the current resolution. The point and heatmap views share visible tiles from `public/data/crashes.pmtiles`. Point details are fetched on demand. Selecting a municipality frames its main concentration of crash locations.
+Map and Analytics share date, severity, municipality and weather filters. Rain and snowfall are rounded separately to 0.01 mm. Mixed conditions match both rain and snow, and missing estimates are included only in the all-weather totals. The filter worker loads the municipality index on demand and loads H3 memberships as each resolution approaches. The two finest resolutions load geometry for the visible area. Every hex count uses the actual point locations at that resolution. The hexagon colors and legend use the highest matching cell count at the current resolution. The point and heatmap views share visible tiles from `public/data/crashes.pmtiles`. Point details are fetched on demand. Selecting a municipality frames its main concentration of crash locations.
 
 When regenerating grids from the same GeoPackage, add `--overview-only` to reuse the existing point archive and popup files.
 
@@ -47,4 +47,4 @@ To refresh the road kilometres, run `python scripts/build_road_lengths.py <clean
 
 ## Backlog
 
-- **Low priority. Related coverage in crash popups.** Pilot matching Serbian news articles, video reports, and official statements to a sample of fatal crashes from 2025. Measure coverage and review effort. Show confirmed links in the popup for the corresponding `crash_id`.
+- **Low priority. Related coverage in crash popups.** Pilot matching Serbian news articles, video reports and official statements to a sample of fatal crashes from 2025. Measure coverage and review effort. Show confirmed links in the popup for the corresponding `crash_id`.

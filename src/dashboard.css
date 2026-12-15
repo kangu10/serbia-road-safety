@@ -241,7 +241,6 @@ button.rank-bar:hover, .rank-bar[aria-pressed='true'] { background: var(--very-p
 .about-content strong { color: var(--ink); font-weight: 600; }
 .about-content a { color: var(--very-peri); font-weight: 600; }
 .about-content a:not(.download-button):hover { color: var(--very-peri-dark); }
-.about-content .download-card { padding: 20px; background: var(--paper); border: 1px solid var(--line); border-radius: 8px; }
 .about-content .download-button {
   min-height: 44px;
   margin-top: 16px;
