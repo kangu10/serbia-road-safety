@@ -6,6 +6,7 @@ import './dashboard.css'
 import { asset } from './data.js'
 import { language, onLanguageChange, setLanguage, t } from './i18n.js'
 
+const appShell = document.querySelector('.atlas')
 const pages = Object.fromEntries(['map', 'analytics', 'about'].map(name => [name, document.getElementById(`${name}-page`)]))
 const links = document.querySelectorAll('.site-nav a')
 const mapFilters = document.getElementById('open-filters')
@@ -126,6 +127,7 @@ async function showPage() {
     else link.removeAttribute('aria-current')
   }
   updateTitle()
+  appShell.hidden = false
 
   if (page === 'map') {
     if (!mapModule) {

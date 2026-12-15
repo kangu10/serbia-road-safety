@@ -72,15 +72,22 @@
 .dashboard-filters {
   display: flex;
   flex-wrap: wrap;
-  align-items: end;
+  align-items: stretch;
   gap: 15px 22px;
   padding: 16px 18px;
   border: 1px solid var(--line);
   border-radius: 8px;
   background: var(--paper);
 }
-.dashboard-filters .filter-section { margin: 0; }
+.dashboard-filters .filter-section { display: flex; flex-direction: column; margin: 0; }
 .dashboard-filters legend { margin-bottom: 6px; }
+.dashboard-filters legend, .dashboard-filters > .dashboard-select > span {
+  color: var(--ink);
+  font-size: .875rem;
+  font-weight: 600;
+  line-height: 1.35;
+}
+.dashboard-filters .date-fields, .dashboard-filters .severity-options { margin-top: auto; }
 .dashboard-filters .date-fields input { min-width: 0; }
 .dashboard-filters .inline-error { flex-basis: 100%; }
 .severity-options { display: flex; flex-wrap: wrap; gap: 5px; }
@@ -95,7 +102,8 @@
   background: #fff;
   color: var(--ink);
 }
-.dashboard-filters > .dashboard-select { min-width: 0; max-width: 100%; }
+.dashboard-filters > .dashboard-select { display: flex; flex-direction: column; gap: 6px; min-width: 0; max-width: 100%; }
+.dashboard-filters > .dashboard-select select { min-height: 44px; margin-top: auto; }
 
 .dashboard-totals {
   display: grid;
