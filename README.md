@@ -13,7 +13,7 @@ npm.cmd run dev
 
 Open [the local app](http://127.0.0.1:5178/) while Vite is running. Both `npm.cmd run dev` and `npm.cmd run preview` listen on that address. If the browser reports that the connection was refused, start one of those commands again from this folder.
 
-The crash data assets are included. Light, Dark and Street use OpenFreeMap tiles. Satellite overlays the September–November 2026 Sentinel-2 mosaic from EOCube.ro on the 2025 global EOxCloudless mosaic, with OpenFreeMap place labels. All basemaps require internet access. The project uses IBM Plex Sans for the interface and map labels. [EOCube.ro tile service](https://eocube.ro/en/services/tiles/) · [EOxCloudless imagery and licensing](https://cloudless.eox.at/pricing)
+The crash data assets are included. Light, Dark and Street use OpenFreeMap tiles. Satellite uses the 2025 EOxCloudless Sentinel-2 mosaic with OpenFreeMap place labels. All basemaps require internet access. The project uses IBM Plex Sans for the interface and map labels. [EOxCloudless imagery and licensing](https://cloudless.eox.at/pricing)
 
 The language menu defaults to Serbian Latin and also offers Serbian Cyrillic and English. Crash popups use the original Serbian participant and crash descriptions and the GeoPackage's English translations.
 
