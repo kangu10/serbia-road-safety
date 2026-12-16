@@ -35,7 +35,9 @@ The GitHub Pages workflow checks the open data portal each day. A new workbook c
 
 The refresh uses the same OpenStreetMap cutline as the baseline. The cutline in `scripts/serbia-kosovo-boundary.geojson.gz` contains relations [1741311](https://www.openstreetmap.org/relation/1741311) and [2088990](https://www.openstreetmap.org/relation/2088990), retrieved 11 December 2026. © OpenStreetMap contributors under the [Open Database License](https://www.openstreetmap.org/copyright).
 
-Automatic imports preserve the weather estimates in the baseline. New records with no weather estimate count under **All conditions**.
+Automatic imports preserve the weather estimates in the baseline and apply the weather files in `scripts/weather/`. The 2026 file samples [Copernicus ERA5-Land hourly time-series data](https://doi.org/10.24381/ee82e357) at the nearest 0.1° grid point. The join uses the crash ID, timestamp and coordinates so corrections to the source workbook do not inherit a stale estimate. Records with no estimate count under **All conditions**.
+
+Use `scripts/prepare_weather.py` with a GeoPackage, year, output path and the regional ERA5-Land NetCDF archives containing hourly temperature, de-accumulated total precipitation and de-accumulated snowfall. The script uses pandas, xarray, h5netcdf and the Europe/Belgrade time zone. On systems without the IANA time zone database, install `tzdata`.
 
 ## Rebuild the map data
 

@@ -1,5 +1,27 @@
 """The weather values and condition flags used by the static map and dashboard."""
 
+import csv
+import gzip
+from pathlib import Path
+
+
+def apply_weather_supplements(connection):
+    directory = Path(__file__).with_name('weather')
+    for path in sorted(directory.glob('*.csv.gz')):
+        with gzip.open(path, 'rt', encoding='utf-8', newline='') as source:
+            count_before = connection.total_changes()
+            connection.executemany("""
+                UPDATE crashes SET weather_status = :weather_status, weather_grid_lon = :weather_grid_lon,
+                    weather_grid_lat = :weather_grid_lat, weather_hour_utc = :weather_hour_utc,
+                    weather_temperature_time_utc = :weather_temperature_time_utc,
+                    weather_temperature_c = :weather_temperature_c,
+                    weather_precipitation_mm = :weather_precipitation_mm,
+                    weather_snowfall_water_equiv_mm = :weather_snowfall_water_equiv_mm
+                WHERE crash_id = :crash_id AND datetime = :datetime AND lon = :lon AND lat = :lat
+                    AND weather_status = 'not_available'
+            """, ({key: value if value != '' else None for key, value in row.items()} for row in csv.DictReader(source)))
+            print(f'{path.name}: applied {connection.total_changes() - count_before:,} weather records.', flush=True)
+
 
 def weather_expressions(connection, prefix=''):
     columns = {row[1] for row in connection.execute('PRAGMA table_info(crashes)')}

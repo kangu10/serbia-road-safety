@@ -19,6 +19,7 @@ from tempfile import TemporaryDirectory
 from urllib.parse import urlsplit
 from urllib.request import Request, urlopen
 from zipfile import ZipFile
+from weather_data import apply_weather_supplements
 
 
 SCRIPTS = Path(__file__).resolve().parent
@@ -152,6 +153,7 @@ def write_crashes(connection, releases, boundary):
     participant_labels = {key[0]: value[0] for key, value in translations.items()}
     for release in releases:
         write_release(connection, release, boundary, translations, participant_labels)
+    apply_weather_supplements(connection)
     connection.execute("""
         UPDATE gpkg_contents SET min_x = (SELECT min(lon) FROM crashes),
             max_x = (SELECT max(lon) FROM crashes), min_y = (SELECT min(lat) FROM crashes),
