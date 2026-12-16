@@ -25,7 +25,10 @@
     {
       "id": "sentinel-2025",
       "type": "raster",
-      "source": "sentinel"
+      "source": "sentinel",
+      "paint": {
+        "raster-resampling": ["step", ["zoom"], "linear", 14, "nearest"]
+      }
     },
     {
       "id": "place_satellite",

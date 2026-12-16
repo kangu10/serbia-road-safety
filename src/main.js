@@ -68,6 +68,7 @@ let crashTileError = false
 let gridError = false
 const detailCache = new Map()
 const basemapCache = new Map()
+const mapboxToken = import.meta.env.VITE_MAPBOX_ACCESS_TOKEN?.trim()
 const phone = matchMedia('(max-width: 760px)')
 let desktopFiltersOpen = true
 
@@ -92,6 +93,17 @@ function styleFor(name) {
   if (!basemapCache.has(name)) {
     const loading = loadJSON(asset(`basemaps/${name}.json`)).then(style => {
       delete style.glyphs
+      if (name === 'satellite' && mapboxToken) {
+        const imagery = style.layers.find(layer => layer.source === 'sentinel')
+        delete style.sources.sentinel
+        style.sources['mapbox-satellite'] = {
+          type: 'raster',
+          url: `https://api.mapbox.com/v4/mapbox.satellite.json?secure=true&access_token=${encodeURIComponent(mapboxToken)}`,
+          tileSize: 256,
+        }
+        imagery.id = imagery.source = 'mapbox-satellite'
+        delete imagery.paint
+      }
       for (const layer of style.layers) {
         if (layer.type === 'symbol' && layer.layout?.['text-field']) {
           layer.layout['text-font'] = ['IBM Plex Sans']
@@ -329,6 +341,7 @@ function heatLayer() {
 }
 
 function addCrashLayers() {
+  get('mapbox-brand').hidden = !map.getSource('mapbox-satellite')
   updateBasemapLabels()
   grid.addLayers(firstBasemapLabel())
   updatePresentation()

@@ -5,3 +5,4 @@ __pycache__/
 .qa/
 .clip-work/
 debug.log
+.env.local

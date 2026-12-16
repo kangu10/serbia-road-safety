@@ -15,6 +15,8 @@ Open [the local app](http://127.0.0.1:5178/) while Vite is running. Both `npm.cm
 
 The crash data assets are included. Light, Dark and Street use OpenFreeMap tiles. Satellite uses the 2025 EOxCloudless Sentinel-2 mosaic with OpenFreeMap place labels. All basemaps require internet access. The project uses IBM Plex Sans for the interface and map labels. [EOxCloudless imagery and licensing](https://cloudless.eox.at/pricing)
 
+Set `VITE_MAPBOX_ACCESS_TOKEN` in `.env.local` for local development or as a GitHub Actions repository variable for the published site. The token enables the Mapbox Satellite imagery tileset. This is a browser-facing public token. MapLibre requests the tiles directly from Mapbox. [Mapbox Satellite tileset](https://docs.mapbox.com/data/tilesets/reference/mapbox-satellite/)
+
 The language menu defaults to Serbian Latin and also offers Serbian Cyrillic and English. Crash popups use the original Serbian participant and crash descriptions and the GeoPackage's English translations.
 
 **Analytics** loads daily municipality and severity counts on demand. The dashboard includes municipality rankings, a time series with daily through annual grouping and totals by day of week. **About** offers the cleaned GeoPackage as a ZIP download.

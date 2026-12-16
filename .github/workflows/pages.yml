@@ -43,6 +43,8 @@ jobs:
         if: steps.check.outputs.changed == 'true'
       - run: npm run build
         if: steps.check.outputs.changed == 'true'
+        env:
+          VITE_MAPBOX_ACCESS_TOKEN: ${{ vars.VITE_MAPBOX_ACCESS_TOKEN }}
       - name: Import crashes and regenerate data assets
         if: steps.check.outputs.changed == 'true'
         run: python scripts/refresh_crashes.py build --plan "$RUNNER_TEMP/crash-release.json" --output dist/data
