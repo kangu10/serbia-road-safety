@@ -1,6 +1,6 @@
 # Road safety in Serbia
 
-A local MapLibre prototype built from the cleaned 2015–2025 crash GeoPackage. The map view selector offers **Hexagons**, **Points** and **Heatmap**. The hexagon grid cross-fades from H3 resolution 4 through 10 as you zoom. The heatmap shows relative crash density and scales its intensity to the number of mapped crashes in the selection. All three views use the shared filters.
+A MapLibre app built from police-recorded crashes since 2015. The map view selector offers **Hexagons**, **Points** and **Heatmap**. The hexagon grid cross-fades from H3 resolution 4 through 10 as you zoom. The heatmap shows relative crash density and scales its intensity to the number of mapped crashes in the selection. All three views use the shared filters.
 
 ## Open the prototype
 
@@ -26,6 +26,14 @@ The **Per km of road** metric divides the filtered crash count by the road kilom
 Hold the right mouse button and drag sideways to rotate or up and down to tilt. On a touchscreen, drag two fingers up or down together to tilt. As you tilt, H3 cells rise into columns whose heights are proportional to the filtered crash counts within each resolution. During a zoom transition between H3 resolutions, the flat grids cross-fade between the outgoing and incoming columns. **Fit Serbia** returns to the flat, north-up overview.
 
 Use `npm.cmd run build` to create `dist/`. Serve that folder over HTTP with byte-range requests enabled for the PMTiles archive. To inspect the built version locally, run `npm.cmd run preview`.
+
+## Automatic data updates
+
+The GitHub Pages workflow checks the open data portal each day. A new workbook checksum triggers a rebuild of the map, Analytics and downloadable GeoPackage, followed by deployment. The build starts from the repository's curated 2015–2025 GeoPackage and imports the latest cumulative workbook for each subsequent year. Generated files are published with the site. If the source fails validation, Pages continues to serve the previous release. The About page shows the source's latest coverage date.
+
+The refresh uses the same OpenStreetMap cutline as the baseline. The cutline in `scripts/serbia-kosovo-boundary.geojson.gz` contains relations [1741311](https://www.openstreetmap.org/relation/1741311) and [2088990](https://www.openstreetmap.org/relation/2088990), retrieved 11 December 2026. © OpenStreetMap contributors under the [Open Database License](https://www.openstreetmap.org/copyright).
+
+Automatic imports preserve the weather estimates in the baseline. New records with no weather estimate count under **All conditions**.
 
 ## Rebuild the map data
 

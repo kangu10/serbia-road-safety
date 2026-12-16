@@ -2,9 +2,18 @@ import { gunzipSync } from 'fflate'
 
 // Page and worker URLs differ. Resolve public assets from the preview entry page.
 const base = globalThis.document && new URL(import.meta.env.BASE_URL, document.baseURI).href
+let catalog
 
 export function asset(path) {
   return new URL(path, base).href
+}
+
+export function loadCatalog() {
+  catalog ??= loadJSON(asset('data/catalog.json')).catch(error => {
+    catalog = undefined
+    throw error
+  })
+  return catalog
 }
 
 export async function loadJSON(url) {

@@ -1,4 +1,4 @@
-import { asset, dayNumber, loadGzip, loadJSON } from './data.js'
+import { asset, dayNumber, loadCatalog, loadGzip, loadJSON } from './data.js'
 import { BELGRADE, bindCrashFilters, filterLinkParams, viewOption, viewQuery } from './crash-filters.js'
 import { crashUnit, formatNumber, inCurrentScript, language, onLanguageChange, t } from './i18n.js'
 
@@ -343,7 +343,7 @@ export async function startAnalytics() {
   try {
     const [data, catalog, baselines] = await Promise.all([
       loadGzip(asset('data/analytics.json.gz')).then(response => response.json()),
-      loadJSON(asset('data/catalog.json')),
+      loadCatalog(),
       loadJSON(asset('data/municipality-baselines.json')).catch(error => {
         console.warn('Municipality denominators could not be loaded', error)
         return null

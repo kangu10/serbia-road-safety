@@ -1,8 +1,10 @@
-name: Publish the atlas to GitHub Pages
+name: Publish Road safety in Serbia
 
 on:
   push:
     branches: [main]
+  schedule:
+    - cron: '23 4 * * *'
   workflow_dispatch:
 
 concurrency:
@@ -14,20 +16,44 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
+    outputs:
+      changed: ${{ steps.check.outputs.changed }}
     steps:
       - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - id: check
+        name: Check for a new portal workbook
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          args=(--plan "$RUNNER_TEMP/crash-release.json" --github-output "$GITHUB_OUTPUT")
+          args+=(--published-catalog https://serbia-road-safety.skotnikov.me/data/catalog.json)
+          if [[ "$EVENT_NAME" != schedule ]]; then args+=(--force); fi
+          python scripts/refresh_crashes.py check "${args[@]}"
       - uses: actions/setup-node@v6
+        if: steps.check.outputs.changed == 'true'
         with:
           node-version: 24
           cache: npm
       - run: npm ci
+        if: steps.check.outputs.changed == 'true'
+      - run: pip install -r scripts/refresh-requirements.txt
+        if: steps.check.outputs.changed == 'true'
       - run: npm run build
+        if: steps.check.outputs.changed == 'true'
+      - name: Import crashes and regenerate data assets
+        if: steps.check.outputs.changed == 'true'
+        run: python scripts/refresh_crashes.py build --plan "$RUNNER_TEMP/crash-release.json" --output dist/data
       - uses: actions/upload-pages-artifact@v4
+        if: steps.check.outputs.changed == 'true'
         with:
           path: dist
 
   deploy:
     needs: build
+    if: needs.build.outputs.changed == 'true'
     runs-on: ubuntu-latest
     permissions:
       pages: write

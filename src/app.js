@@ -3,7 +3,7 @@ import '@fontsource/ibm-plex-sans/500.css'
 import '@fontsource/ibm-plex-sans/600.css'
 import './style.css'
 import './dashboard.css'
-import { asset } from './data.js'
+import { asset, loadCatalog } from './data.js'
 import { language, onLanguageChange, setLanguage, t } from './i18n.js'
 
 const appShell = document.querySelector('.atlas')
@@ -27,6 +27,7 @@ let activeSlide
 let linkParams
 let copiedButton
 let copyTimer
+let coverage
 
 async function copyViewLink(event) {
   const button = event.currentTarget
@@ -104,6 +105,19 @@ function updateTitle() {
     : name
 }
 
+function updateCoverage() {
+  if (!coverage) return
+  const first = coverage.firstDate.slice(0, 4)
+  const through = coverage.sourceThrough ?? coverage.lastDate
+  const last = through.slice(0, 4)
+  document.getElementById('coverage-years').textContent = ` · ${first === last ? first : `${first}–${last}`}`
+  const label = document.getElementById('coverage-through')
+  const locale = language === 'en' ? 'en-GB' : language
+  const date = new Intl.DateTimeFormat(locale, { dateStyle: 'long', timeZone: 'UTC' }).format(new Date(through))
+  label.textContent = t('Records through {date}').replace('{date}', date)
+  label.hidden = false
+}
+
 onLanguageChange(() => {
   const code = { 'sr-Latn': 'SR', 'sr-Cyrl': 'СР', en: 'EN' }
   document.getElementById('language-code').textContent = code[language]
@@ -111,8 +125,13 @@ onLanguageChange(() => {
   const active = options.find(option => option.dataset.language === language)
   trigger.setAttribute('aria-label', `${t('Language')} · ${active.textContent}`)
   updateTitle()
+  updateCoverage()
 })
 setLanguage(language)
+loadCatalog().then(catalog => {
+  coverage = catalog
+  updateCoverage()
+}).catch(() => { /* Map and Analytics report catalog load errors. */ })
 
 document.getElementById('download-data').href = asset('data/serbia-crash-atlas-gpkg.zip')
 

@@ -1,7 +1,7 @@
 import maplibregl from 'maplibre-gl'
 import { Protocol } from 'pmtiles'
 import 'maplibre-gl/dist/maplibre-gl.css'
-import { asset, dayNumber, loadGzip, loadJSON } from './data.js'
+import { asset, dayNumber, loadCatalog, loadGzip, loadJSON } from './data.js'
 import { createCrashGrid } from './grid.js'
 import { createBasicMap } from './basic-map.js'
 import { BELGRADE, bindCrashFilters, filterLinkParams, viewOption, viewQuery } from './crash-filters.js'
@@ -661,7 +661,7 @@ async function initialize() {
   ui.basemap.value = viewOption(ui.basemap, 'basemap') ?? ui.basemap.value
   const camera = cameraFromLink()
   const [metadata, style] = await Promise.all([
-    loadJSON(asset('data/catalog.json')), styleFor(ui.basemap.value),
+    loadCatalog(), styleFor(ui.basemap.value),
   ])
   catalog = metadata
   try {

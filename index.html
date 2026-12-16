@@ -7,7 +7,7 @@
     <meta property="og:type" content="website">
     <meta property="og:url" content="https://serbia-road-safety.skotnikov.me/">
     <meta property="og:title" content="Road safety in Serbia">
-    <meta property="og:description" content="Explore 347,091 recorded road crashes from 2015 to 2025. Filter by municipality, severity and weather.">
+    <meta property="og:description" content="Explore police-recorded road crashes across Serbia. Filter by municipality, severity and weather.">
     <meta property="og:locale" content="en_GB">
     <meta property="og:image" content="https://serbia-road-safety.skotnikov.me/social-preview.png">
     <meta property="og:image:type" content="image/png">
@@ -16,7 +16,7 @@
     <meta property="og:image:alt" content="Road safety in Serbia. 347,091 recorded crashes from 2015 to 2025, with an amber-to-rust heatmap.">
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="Road safety in Serbia">
-    <meta name="twitter:description" content="Explore 347,091 recorded road crashes from 2015 to 2025. Filter by municipality, severity and weather.">
+    <meta name="twitter:description" content="Explore police-recorded road crashes across Serbia. Filter by municipality, severity and weather.">
     <meta name="twitter:image" content="https://serbia-road-safety.skotnikov.me/social-preview.png">
     <meta name="twitter:image:alt" content="Road safety in Serbia. 347,091 recorded crashes from 2015 to 2025, with an amber-to-rust heatmap.">
     <link rel="icon" href="/favicon.svg" type="image/svg+xml">
@@ -27,7 +27,7 @@
       <header class="topbar">
         <div class="brand">
           <img class="brand-icon" src="/favicon.svg" width="36" height="36" alt="">
-          <div><h1 data-i18n="Road safety in Serbia">Road safety in Serbia</h1><p data-i18n="Road crash records · 2015–2025">Road crash records · 2015–2025</p></div>
+          <div><h1 data-i18n="Road safety in Serbia">Road safety in Serbia</h1><p><span data-i18n="Road crash records">Road crash records</span><span id="coverage-years"></span></p></div>
         </div>
         <nav class="site-nav" aria-label="Main navigation" data-i18n-label="Main navigation">
           <a href="#map" aria-current="page">
@@ -295,7 +295,8 @@
         <article class="about-content">
           <header class="page-heading">
             <h2 data-i18n="About the project">About the project</h2>
-            <p data-i18n="This project brings together police-recorded road crashes from 2015 to 2025. Explore where crashes occurred or compare counts by municipality, time period and severity.">This project brings together police-recorded road crashes from 2015 to 2025. Explore where crashes occurred or compare counts by municipality, time period and severity.</p>
+            <p data-i18n="This project brings together police-recorded road crashes across Serbia. Explore where crashes occurred or compare counts by municipality, time period and severity.">This project brings together police-recorded road crashes across Serbia. Explore where crashes occurred or compare counts by municipality, time period and severity.</p>
+            <p id="coverage-through" hidden></p>
             <p class="about-byline"><span data-i18n="Created by">Created by</span> <a href="https://skotnikov.me/" rel="author">Semyon Skotnikov</a></p>
           </header>
           <section>
