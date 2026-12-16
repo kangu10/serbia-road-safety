@@ -6,7 +6,7 @@ const latin = {
   'Copy this link': 'Kopirajte ovu vezu',
   'Close': 'Zatvori',
   'Road crash records': 'Saobraćajne nezgode',
-  'Records through {date}': 'Podaci do {date}',
+  'Records through': 'Podaci do',
   'Explore road crashes across Serbia by date, severity and location.': 'Istražite saobraćajne nezgode u Srbiji prema datumu, težini i mestu.',
   'Main navigation': 'Glavna navigacija',
   'Map': 'Mapa',

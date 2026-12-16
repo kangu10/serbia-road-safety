@@ -114,7 +114,7 @@ function updateCoverage() {
   const label = document.getElementById('coverage-through')
   const locale = language === 'en' ? 'en-GB' : language
   const date = new Intl.DateTimeFormat(locale, { dateStyle: 'long', timeZone: 'UTC' }).format(new Date(through))
-  label.textContent = t('Records through {date}').replace('{date}', date)
+  label.textContent = `${t('Records through')} ${date}`
   label.hidden = false
 }
 
