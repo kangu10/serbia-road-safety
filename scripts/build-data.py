@@ -16,6 +16,7 @@ import h3
 import pandas as pd
 import pyogrio
 from build_site_data import MUNICIPALITY_NAME, TYPE_CODES, write_site_data
+from participant_data import PARTICIPANT_TYPES, register_participant_mask
 from weather_data import weather_expressions
 
 
@@ -171,7 +172,7 @@ def write_details(output, connection):
 def write_points(output, crashes):
     mapped = crashes.dropna(subset=['lon', 'lat'])
     points = gpd.GeoDataFrame(
-        mapped[['crash', 'day', 'severity', 'municipality', 'weather']],
+        mapped[['crash', 'day', 'severity', 'municipality', 'weather', 'participants']],
         geometry=gpd.points_from_xy(mapped.lon, mapped.lat), crs='EPSG:4326',
     )
     archive = output / 'crashes.pmtiles'
@@ -187,8 +188,9 @@ def verify_points(archive, mapped):
     with TemporaryDirectory(dir=archive.parent) as directory:
         expected = Path(directory) / 'crashes.json'
         expected.write_bytes(compact_json([
-            [crash, [municipality, weather]]
-            for crash, municipality, weather in mapped[['crash', 'municipality', 'weather']].itertuples(index=False, name=None)
+            [crash, [municipality, weather, participants]]
+            for crash, municipality, weather, participants in
+            mapped[['crash', 'municipality', 'weather', 'participants']].itertuples(index=False, name=None)
         ]))
         subprocess.run(['node', str(Path(__file__).with_name('verify-point-tiles.mjs')), str(archive), str(expected)], check=True)
 
@@ -202,10 +204,12 @@ def main():
     args.output.mkdir(parents=True, exist_ok=True)
 
     with closing(sqlite3.connect(args.source.resolve(strict=True).as_uri() + '?mode=ro', uri=True)) as connection:
+        register_participant_mask(connection)
         _, _, _, weather_mask = weather_expressions(connection)
         crashes = pd.read_sql_query(
             f'SELECT fid AS crash, datetime, lon, lat, type_en, city, coordinate_status, '
-            f'{MUNICIPALITY_NAME} AS municipality, {weather_mask} AS weather FROM crashes ORDER BY fid',
+            f'{MUNICIPALITY_NAME} AS municipality, {weather_mask} AS weather, '
+            'participant_mask(participants_en) AS participants FROM crashes ORDER BY fid',
             connection,
         )
         dates = pd.to_datetime(crashes['datetime'], format='mixed')
@@ -230,11 +234,14 @@ def main():
         'mapped': int(map_crashes[['lon', 'lat']].notna().all(axis=1).sum()),
         'pointTileCount': point_tile_count, 'excludedPointIds': excluded_point_ids,
         'weatherFilter': bool(crashes['weather'].any()),
+        'participantTypes': [list(entry) for entry in PARTICIPANT_TYPES.values()],
         'detailsBlockSize': DETAILS_BLOCK_SIZE,
         'source': 'https://data.gov.rs/sr/datasets/5ccbf4597de2722e5424fe97/',
         'municipalities': municipalities, 'municipalityBounds': municipality_view_bounds(map_crashes, len(municipalities)),
         'belgrade': {'municipalities': belgrade_ids, 'bounds': crash_view_bounds(belgrade_points)},
     }
+    participant_index = crashes['participants'].to_numpy(dtype='u1').tobytes()
+    participant_path = args.output / 'participant-index.bin.gz'
     if args.overview_only:
         existing = json.loads((args.output / 'catalog.json').read_text(encoding='utf-8'))
         same_catalog = all(existing.get(key) == metadata[key] for key in ('firstDate', 'lastDate', 'epoch', 'total', 'municipalities'))
@@ -244,8 +251,12 @@ def main():
             flags = gzip.decompress((args.output / 'overview-index.bin.gz').read_bytes())[3::RECORD.size]
             if bytes(flag >> 1 for flag in flags) != bytes(crashes['weather']):
                 raise ValueError('The weather classifications changed. Run a full build.')
+        if (existing.get('participantTypes') != metadata['participantTypes'] or not participant_path.exists()
+                or gzip.decompress(participant_path.read_bytes()) != participant_index):
+            raise ValueError('The participant classifications changed. Run a full build.')
     else:
         write_points(args.output, crashes)
+        participant_path.write_bytes(gzip.compress(participant_index, mtime=0))
 
     metadata['grids'], metadata['overviewBounds'], metadata['gridTiles'] = write_overview(args.output, map_crashes)
     municipality_index = crashes['municipality'].to_numpy(dtype='<u2').tobytes()

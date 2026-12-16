@@ -7,8 +7,10 @@ import { asset } from './data.js'
 import { language, onLanguageChange, setLanguage, t } from './i18n.js'
 
 const appShell = document.querySelector('.atlas')
-const pages = Object.fromEntries(['map', 'analytics', 'about'].map(name => [name, document.getElementById(`${name}-page`)]))
+const pageOrder = ['map', 'analytics', 'about']
+const pages = Object.fromEntries(pageOrder.map(name => [name, document.getElementById(`${name}-page`)]))
 const links = document.querySelectorAll('.site-nav a')
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)')
 const mapFilters = document.getElementById('open-filters')
 const mapStartup = document.getElementById('map-startup')
 const copyButtons = {
@@ -21,6 +23,7 @@ const copyValue = document.getElementById('copy-link-value')
 let mapModule
 let analytics
 let currentPage
+let activeSlide
 let linkParams
 let copiedButton
 let copyTimer
@@ -113,14 +116,55 @@ setLanguage(language)
 
 document.getElementById('download-data').href = asset('data/serbia-crash-atlas-gpkg.zip')
 
+function finishPageSlide() {
+  if (!activeSlide) return
+  const { outgoingPanel, outgoing, incoming } = activeSlide
+  activeSlide = null
+  outgoingPanel.hidden = true
+  outgoing.cancel()
+  incoming.cancel()
+}
+
+reducedMotion.addEventListener('change', event => {
+  if (event.matches) finishPageSlide()
+})
+
+function showPanels(page, previousPage) {
+  finishPageSlide()
+  const shouldSlide = previousPage && previousPage !== page && !reducedMotion.matches &&
+    typeof pages[page].animate === 'function'
+  for (const [name, panel] of Object.entries(pages)) {
+    panel.hidden = name !== page && !(shouldSlide && name === previousPage)
+    panel.inert = name !== page
+  }
+  if (!shouldSlide) return
+
+  const direction = pageOrder.indexOf(page) > pageOrder.indexOf(previousPage) ? 1 : -1
+  const timing = { duration: 280, easing: 'cubic-bezier(.22, .61, .36, 1)' }
+  const outgoingPanel = pages[previousPage]
+  const outgoing = outgoingPanel.animate([
+    { transform: 'translateX(0)' },
+    { transform: `translateX(${-direction * 100}%)` },
+  ], { ...timing, fill: 'forwards' })
+  const incoming = pages[page].animate([
+    { transform: `translateX(${direction * 100}%)` },
+    { transform: 'translateX(0)' },
+  ], timing)
+  activeSlide = { outgoingPanel, outgoing, incoming }
+  outgoing.onfinish = () => {
+    if (activeSlide?.outgoing === outgoing) finishPageSlide()
+  }
+}
+
 async function showPage() {
   const requested = location.hash.slice(1)
   const page = Object.prototype.hasOwnProperty.call(pages, requested) ? requested : 'map'
+  const previousPage = currentPage
   currentPage = page
   linkParams = null
   for (const button of Object.values(copyButtons)) button.disabled = true
   if (copyDialog.open) copyDialog.close()
-  for (const [name, panel] of Object.entries(pages)) panel.hidden = name !== page
+  showPanels(page, previousPage)
   mapFilters.hidden = page !== 'map'
   for (const link of links) {
     if (link.hash === `#${page}`) link.setAttribute('aria-current', 'page')
@@ -154,7 +198,7 @@ async function showPage() {
     }
   } else {
     mapModule?.then(module => {
-      if (pages.map.hidden) module?.closeMapFilters()
+      if (currentPage !== 'map') module?.closeMapFilters()
     })
     if (page === 'analytics') {
       analytics ??= import('./analytics.js').then(module => module.startAnalytics())

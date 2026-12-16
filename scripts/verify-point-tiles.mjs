@@ -31,15 +31,15 @@ for (let zoom = header.minZoom; zoom <= header.maxZoom; zoom += 1) {
       if (!tile) continue
       const layer = new VectorTile(new Pbf(tile.data)).layers.crashes
       for (let index = 0; index < layer.length; index += 1) {
-        const { crash, municipality, weather } = layer.feature(index).properties
+        const { crash, municipality, weather, participants } = layer.feature(index).properties
         const properties = expected.get(crash)
-        if (!properties || properties[0] !== municipality || properties[1] !== weather) {
-          throw new Error(`Point tile ${zoom}/${x}/${y} has an unexpected crash ID, municipality or weather`)
+        if (!properties || properties[0] !== municipality || properties[1] !== weather || properties[2] !== participants) {
+          throw new Error(`Point tile ${zoom}/${x}/${y} has unexpected crash or filter data`)
         }
         seen.add(crash)
       }
     }
   }
   if (seen.size !== expected.size) throw new Error(`Zoom ${zoom} contains ${seen.size} of ${expected.size} crash IDs`)
-  console.log(`Zoom ${zoom}: ${seen.size} crash points with municipality and weather verified`)
+  console.log(`Zoom ${zoom}: ${seen.size} crash points with municipality, weather and participants verified`)
 }

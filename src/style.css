@@ -27,9 +27,9 @@ button svg { width: 18px; height: 18px; stroke: currentColor; stroke-width: 1.7;
 [hidden] { display: none !important; }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
-.atlas { height: 100vh; height: 100dvh; display: grid; grid-template: "header header" auto "navigation content" minmax(0, 1fr) / 84px minmax(0, 1fr); }
-.topbar { grid-area: header; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px; min-height: 62px; padding: 0 22px; background: var(--paper); border-bottom: 1px solid var(--line); z-index: 3; }
-.brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.atlas { height: 100vh; height: 100dvh; display: grid; grid-template: "header" auto "content" minmax(0, 1fr) / minmax(0, 1fr); overflow: clip; }
+.topbar { grid-area: header; min-width: 0; display: grid; grid-template: "brand navigation actions" / minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 12px; min-height: 62px; padding: 0 22px; background: var(--paper); border-bottom: 1px solid var(--line); z-index: 3; }
+.brand { grid-area: brand; display: flex; align-items: center; gap: 10px; min-width: 0; }
 .brand-icon { width: 35px; height: 35px; flex: none; }
 .brand h1 { margin: 0; font-size: 1.1rem; line-height: 1.15; letter-spacing: -.02em; font-weight: 600; }
 .brand p { margin: 4px 0 0; color: var(--muted); font-size: .72rem; line-height: 1.15; }
@@ -174,8 +174,7 @@ button svg { width: 18px; height: 18px; stroke: currentColor; stroke-width: 1.7;
 
 @media (max-width: 760px) {
   button { -webkit-tap-highlight-color: transparent; }
-  .atlas { grid-template: "header" auto "navigation" auto "content" minmax(0, 1fr) / minmax(0, 1fr); }
-  .topbar { min-height: 54px; padding: 6px 12px; }
+  .topbar { grid-template: "brand actions" "navigation navigation" / minmax(0, 1fr) auto; row-gap: 6px; padding: 6px 12px; }
   .brand { gap: 8px; }
   .brand-icon { width: 37px; height: 37px; }
   .brand h1 { font-size: 1.08rem; }

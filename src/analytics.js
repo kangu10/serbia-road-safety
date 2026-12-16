@@ -118,6 +118,7 @@ function bindDashboard(data, catalog, baselines) {
   const to = get('analytics-to')
   const municipality = get('analytics-municipality')
   const weather = get('analytics-weather')
+  const participant = get('analytics-participant')
   const period = get('analytics-period')
   const timeline = get('timeline')
   const scroll = get('timeline-scroll')
@@ -148,16 +149,13 @@ function bindDashboard(data, catalog, baselines) {
   let pages
   let group
   let municipalityRows
-  let pageLabel
-
   function hideTooltip() {
     tooltip.hidden = true
-    detail.textContent = pageLabel
   }
 
   function showTooltip(bar) {
     const { left, top, width } = bar.getBoundingClientRect()
-    tooltip.textContent = detail.textContent = bar.getAttribute('aria-label')
+    tooltip.textContent = bar.getAttribute('aria-label')
     tooltip.hidden = false
     tooltip.style.left = Math.max(8, Math.min(left + (width - tooltip.offsetWidth) / 2,
       document.documentElement.clientWidth - tooltip.offsetWidth - 8)) + 'px'
@@ -177,11 +175,15 @@ function bindDashboard(data, catalog, baselines) {
     const bars = element('div', 'timeline-bars')
     bars.style.setProperty('--bars', visible.length)
     bars.style.setProperty('--bar-min', timelineBarMin[group])
-    if (group === 'day') pageLabel = monthDate.format(visible[0].start)
-    else if (group === 'month') pageLabel = String(visible[0].start.getUTCFullYear())
-    else pageLabel = pageCount > 1
-      ? bucketLabel(visible[0], group, false) + ' ' + t('to') + ' ' + bucketLabel(visible.at(-1), group, false)
-      : t('Hover or focus a bar for its crash count.')
+    const first = visible[0].start
+    const last = visible.at(-1).end
+    if (group === 'day') detail.textContent = monthDate.format(first)
+    else if (group === 'week') detail.textContent = fullDate.formatRange(first, last)
+    else {
+      const firstYear = first.getUTCFullYear()
+      const lastYear = last.getUTCFullYear()
+      detail.textContent = firstYear === lastYear ? String(firstYear) : `${firstYear}–${lastYear}`
+    }
     hideTooltip()
     visible.forEach((bucket, index) => {
       const cell = element('div', 'timeline-cell')
@@ -278,10 +280,12 @@ function bindDashboard(data, catalog, baselines) {
     const isBelgrade = municipality.value === BELGRADE
     const selected = isBelgrade ? belgradeIds : municipality.value === '' ? null : new Set([Number(municipality.value)])
     const weatherMask = Number(weather.value)
-    for (const [day, id, damage, injury, fatal, condition] of data.rows) {
+    const participantMask = Number(participant.value)
+    for (const [day, id, damage, injury, fatal, condition, participants] of data.rows) {
       if (day < start) continue
       if (day > end) break
       if (weatherMask && !(weatherMask & condition)) continue
+      if (participantMask && !(participantMask & participants)) continue
       const count = damage * checked[0] + injury * checked[1] + fatal * checked[2]
       municipalityCounts[id] += count
       if (selected && !selected.has(id)) continue
@@ -307,6 +311,7 @@ function bindDashboard(data, catalog, baselines) {
   const commitFilters = bindCrashFilters({
     from, to, types, municipality, municipalities: data.municipalities,
     weather, hasWeather: catalog.weatherFilter,
+    participant, participantTypes: catalog.participantTypes,
     hasBelgrade: belgradeIds.size > 0,
     firstDate: data.firstDate, lastDate: data.lastDate, onChange: update,
   })

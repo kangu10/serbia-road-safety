@@ -29,6 +29,7 @@ const ui = {
   from: get('date-from'), to: get('date-to'),
   municipality: get('map-municipality'),
   weather: get('map-weather'),
+  participant: get('map-participant'),
   type: [...document.querySelectorAll('input[name="severity"]')],
   typeCounts: [0, 1, 2].map(index => get(`type-count-${index}`)),
   total: get('total'), totalUnit: get('total-unit'), mobileTotal: get('mobile-total'),
@@ -177,6 +178,7 @@ function applyFilters(preserveCamera = false) {
   const municipalityIds = municipality === BELGRADE ? catalog.belgrade.municipalities : municipality === null ? null : [municipality]
   filters = {
     from, to, types, municipality, municipalityIds, weatherMask: Number(ui.weather.value),
+    participantMask: Number(ui.participant.value),
     severityMask: types.reduce((mask, type) => mask | (1 << type), 0),
   }
   popup?.remove()
@@ -204,11 +206,12 @@ function applyFilters(preserveCamera = false) {
 }
 
 function requestCounts(grid) {
-  const { from, to, severityMask, municipalityIds, weatherMask } = filters
+  const { from, to, severityMask, municipalityIds, weatherMask, participantMask } = filters
   worker.postMessage({
     url: asset('data/overview-index.bin.gz'), expectedRows: catalog.total,
     municipalityUrl: asset('data/municipality-index.bin.gz'),
-    version, from, to, severityMask, municipalityIds, weatherMask, grid,
+    participantUrl: asset('data/participant-index.bin.gz'),
+    version, from, to, severityMask, municipalityIds, weatherMask, participantMask, grid,
   })
 }
 
@@ -220,13 +223,17 @@ function showGridError(error) {
 
 function pointFilter() {
   if (!filters) return null
-  const { from, to, types, municipalityIds, weatherMask } = filters
+  const { from, to, types, municipalityIds, weatherMask, participantMask } = filters
   if (!types.length) return ['==', ['get', 'severity'], -1]
   const filter = ['all', ['>=', ['get', 'day'], from], ['<=', ['get', 'day'], to], ['in', ['get', 'severity'], ['literal', types]]]
   if (municipalityIds) filter.push(['in', ['get', 'municipality'], ['literal', municipalityIds]])
   if (weatherMask) {
     const conditions = [1, 2, 4, 6].filter(condition => (condition & weatherMask) !== 0)
     filter.push(['in', ['get', 'weather'], ['literal', conditions]])
+  }
+  if (participantMask) {
+    // MapLibre expressions use modulo to test the selected bit.
+    filter.push(['>=', ['%', ['to-number', ['get', 'participants'], 0], participantMask * 2], participantMask])
   }
   if (catalog.excludedPointIds?.length) filter.push(['!', ['in', ['get', 'crash'], ['literal', catalog.excludedPointIds]]])
   return filter
@@ -572,6 +579,7 @@ function bindControls() {
   bindCrashFilters({
     from: ui.from, to: ui.to, types: ui.type, municipality: ui.municipality, municipalities: catalog.municipalities,
     weather: ui.weather, hasWeather: catalog.weatherFilter,
+    participant: ui.participant, participantTypes: catalog.participantTypes,
     hasBelgrade: Boolean(catalog.belgrade?.municipalities.length),
     firstDate: catalog.firstDate, lastDate: catalog.lastDate, onChange: applyFilters,
   })

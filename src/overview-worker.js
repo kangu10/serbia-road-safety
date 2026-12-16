@@ -4,6 +4,7 @@ const RECORD_SIZE = 4
 const memberships = new Map()
 let records
 let municipalityIndex
+let participantIndex
 let selection
 
 function readIndex(url, length) {
@@ -13,7 +14,9 @@ function readIndex(url, length) {
   })
 }
 
-async function selectCrashes({ url, municipalityUrl, expectedRows, from, to, severityMask, municipalityIds, weatherMask }) {
+async function selectCrashes({
+  url, municipalityUrl, participantUrl, expectedRows, from, to, severityMask, municipalityIds, weatherMask, participantMask,
+}) {
   records ??= readIndex(url, expectedRows * RECORD_SIZE).catch(error => {
     records = undefined
     throw error
@@ -24,7 +27,15 @@ async function selectCrashes({ url, municipalityUrl, expectedRows, from, to, sev
       throw error
     })
   }
-  const [rows, municipalities] = await Promise.all([records, municipalityIds ? municipalityIndex : null])
+  if (participantMask) {
+    participantIndex ??= readIndex(participantUrl, expectedRows).catch(error => {
+      participantIndex = undefined
+      throw error
+    })
+  }
+  const [rows, municipalities, participants] = await Promise.all([
+    records, municipalityIds ? municipalityIndex : null, participantMask ? participantIndex : null,
+  ])
   const selected = new Set(municipalityIds)
   const mapped = new Uint32Array(expectedRows)
   const typeCounts = [0, 0, 0]
@@ -39,6 +50,7 @@ async function selectCrashes({ url, municipalityUrl, expectedRows, from, to, sev
     if (municipalities && !selected.has(municipalities.getUint16(index * 2, true))) continue
     const flags = rows.getUint8(offset + 3)
     if (weatherMask && !(weatherMask & (flags >> 1))) continue
+    if (participants && !(participantMask & participants.getUint8(index))) continue
     const type = rows.getUint8(offset + 2)
     typeCounts[type] += 1
     if (!(severityMask & (1 << type))) continue

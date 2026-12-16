@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 import sqlite3
 from zipfile import ZIP_DEFLATED, ZipFile
+from participant_data import register_participant_mask
 from weather_data import weather_expressions
 
 
@@ -18,6 +19,7 @@ MUNICIPALITY_NAME = "coalesce(nullif(trim(municipality), ''), 'Unknown')"
 
 
 def write_analytics(connection, output):
+    register_participant_mask(connection)
     first, last = connection.execute(
         'SELECT min(substr(datetime, 1, 10)), max(substr(datetime, 1, 10)) FROM crashes'
     ).fetchone()
@@ -27,18 +29,22 @@ def write_analytics(connection, output):
     _, _, _, weather_mask = weather_expressions(connection)
     groups = connection.execute(f'''
         SELECT CAST(julianday(substr(datetime, 1, 10)) - julianday(?) AS INTEGER),
-               {MUNICIPALITY_NAME}, type_en, {weather_mask} AS weather, count(*)
+               {MUNICIPALITY_NAME}, type_en, {weather_mask} AS weather,
+               participant_mask(participants_en) AS participants, count(*)
         FROM crashes
-        GROUP BY 1, 2, 3, 4
-        ORDER BY 1, 2, 4, 3
+        GROUP BY 1, 2, 3, 4, 5
+        ORDER BY 1, 2, 4, 5, 3
     ''', (first,))
     daily_counts = {}
-    for day, name, severity, weather, count in groups:
-        counts = daily_counts.setdefault((day, municipality_ids[name], weather), [0, 0, 0])
+    for day, name, severity, weather, participants, count in groups:
+        counts = daily_counts.setdefault((day, municipality_ids[name], weather, participants), [0, 0, 0])
         counts[TYPE_CODES[severity]] = count
     payload = {
         'firstDate': first, 'lastDate': last, 'municipalities': municipalities,
-        'rows': [[day, municipality, *counts, weather] for (day, municipality, weather), counts in daily_counts.items()],
+        'rows': [
+            [day, municipality, *counts, weather, participants]
+            for (day, municipality, weather, participants), counts in daily_counts.items()
+        ],
     }
     raw = json.dumps(payload, ensure_ascii=False, separators=(',', ':')).encode('utf-8')
     (output / 'analytics.json.gz').write_bytes(gzip.compress(raw, mtime=0))
