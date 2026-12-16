@@ -1,0 +1,68 @@
+{
+  "version": 8,
+  "name": "Sentinel-2 satellite",
+  "sources": {
+    "sentinel": {
+      "type": "raster",
+      "tiles": [
+        "https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-2025_3857/default/g/{z}/{y}/{x}.jpg"
+      ],
+      "tileSize": 256,
+      "maxzoom": 14,
+      "attribution": "<a href=\"https://cloudless.eox.at/\">EOxCloudless</a> by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2025) · <a href=\"https://creativecommons.org/licenses/by-nc-sa/4.0/\">CC BY-NC-SA 4.0</a>"
+    },
+    "sentinel-autumn": {
+      "type": "raster",
+      "tiles": [
+        "https://titiler.functions.svc.uvt-01.eocube.ro/cog/tiles/WebMercatorQuad/{z}/{x}/{y}.png?url=https%3A%2F%2Fstorage.svc.uvt-01.eocube.ro%2Fmosaic%2Fsentinel2-l2a%2Fv1%2Fseasonal%2F2026%2FSON%2Faoi%2Frocs%2F667e43c2ed14%2Fpublic%2Fvisual.tif"
+      ],
+      "bounds": [18.4237645, 40.664812, 34.7050955, 51.2737579],
+      "tileSize": 256,
+      "maxzoom": 13,
+      "attribution": "<a href=\"https://eocube.ro/en/services/tiles/\">EOCube.ro</a> (ROCS Project, West University of Timisoara). Contains modified Copernicus Sentinel data 2026."
+    },
+    "openmaptiles": {
+      "type": "vector",
+      "url": "https://tiles.openfreemap.org/planet"
+    }
+  },
+  "layers": [
+    {
+      "id": "satellite-background",
+      "type": "background",
+      "paint": { "background-color": "#27332b" }
+    },
+    {
+      "id": "sentinel-2025",
+      "type": "raster",
+      "source": "sentinel"
+    },
+    {
+      "id": "sentinel-autumn-2026",
+      "type": "raster",
+      "source": "sentinel-autumn"
+    },
+    {
+      "id": "place_satellite",
+      "type": "symbol",
+      "source": "openmaptiles",
+      "source-layer": "place",
+      "filter": ["step", ["zoom"],
+        ["match", ["get", "class"], ["country", "city"], true, false],
+        8, ["match", ["get", "class"], ["city", "town"], true, false],
+        11, ["match", ["get", "class"], ["city", "town", "village", "suburb"], true, false]
+      ],
+      "layout": {
+        "text-field": ["coalesce", ["get", "name:latin"], ["get", "name"]],
+        "text-font": ["IBM Plex Sans"],
+        "text-size": ["interpolate", ["linear"], ["zoom"], 5, 12, 14, 15],
+        "symbol-sort-key": ["coalesce", ["get", "rank"], 99]
+      },
+      "paint": {
+        "text-color": "#f5f4ef",
+        "text-halo-color": "#121a17",
+        "text-halo-width": 1.4
+      }
+    }
+  ]
+}
